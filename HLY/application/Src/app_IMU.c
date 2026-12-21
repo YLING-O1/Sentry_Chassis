@@ -133,7 +133,6 @@ static void App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
     prev_single_yaw = single_yaw;
 
     imu->Yaw = single_yaw + (float)yaw_round_count * 6.28318531f;
-    chassis_attitude_ready = true;
 }
 
 /**
@@ -203,32 +202,39 @@ void App_IMU_Data_Processing(void)
         heater_running = false;
     }
 
-    /* 每 2 ms 读取一次并更新姿态解算 */
+    /* 每 1 ms 读取一次并更新姿态解算 */
     uint32_t now_ms = HAL_GetTick();
     uint32_t elapsed_ms = now_ms - last_read_ms;
 
-    if (imu_ready && (elapsed_ms >= 2U))
+    if (imu_ready && (elapsed_ms >= 1U))
     {
         last_read_ms = now_ms;
         imu_read_status = BMI088_Read(&Chassis_BMI088_Data);
 
         if (imu_read_status == BMI088_OK)
         {
-            Chassis_Config.chassis_imu->Gyro_X = Chassis_BMI088_Data.gyro_x_rad_s - BMI088_GYRO_BIAS_X;
-            Chassis_Config.chassis_imu->Gyro_Y = Chassis_BMI088_Data.gyro_y_rad_s - BMI088_GYRO_BIAS_Y;
-            Chassis_Config.chassis_imu->Gyro_Z = Chassis_BMI088_Data.gyro_z_rad_s - BMI088_GYRO_BIAS_Z;
-            Chassis_Config.chassis_imu->Accel_X = Chassis_BMI088_Data.accel_x_m_s2;
-            Chassis_Config.chassis_imu->Accel_Y = Chassis_BMI088_Data.accel_y_m_s2;
-            Chassis_Config.chassis_imu->Accel_Z = Chassis_BMI088_Data.accel_z_m_s2;
-            Chassis_Config.chassis_imu->temperature = Chassis_BMI088_Data.temperature_c;
-            Chassis_Config.gyro_valid = isfinite(Chassis_Config.chassis_imu->Gyro_Z);
+            Struct_IMU_Data next_imu = {0};
+            next_imu.Gyro_X = Chassis_BMI088_Data.gyro_x_rad_s - BMI088_GYRO_BIAS_X;
+            next_imu.Gyro_Y = Chassis_BMI088_Data.gyro_y_rad_s - BMI088_GYRO_BIAS_Y;
+            next_imu.Gyro_Z = Chassis_BMI088_Data.gyro_z_rad_s - BMI088_GYRO_BIAS_Z;
+            next_imu.Accel_X = Chassis_BMI088_Data.accel_x_m_s2;
+            next_imu.Accel_Y = Chassis_BMI088_Data.accel_y_m_s2;
+            next_imu.Accel_Z = Chassis_BMI088_Data.accel_z_m_s2;
+            next_imu.temperature = Chassis_BMI088_Data.temperature_c;
 
             float dt = (float)elapsed_ms * 0.001f;
             if (dt > 0.05f)
             {
-                dt = 0.002f;
+                dt = 0.001f;
             }
-            App_IMU_Solve_Attitude(Chassis_Config.chassis_imu, dt);
+            App_IMU_Solve_Attitude(&next_imu, dt);
+
+            const uint32_t primask = __get_PRIMASK();
+            __disable_irq();
+            *Chassis_Config.chassis_imu = next_imu;
+            Chassis_Config.gyro_valid = isfinite(next_imu.Gyro_Z);
+            chassis_attitude_ready = true;
+            __set_PRIMASK(primask);
         }
         else
         {

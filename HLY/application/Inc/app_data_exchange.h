@@ -36,7 +36,7 @@ extern "C" {
 #define REMOTE_TIMEOUT_MS                 100U
 #define REMOTE_CH_MIN_US                  1000U
 #define REMOTE_CH_MAX_US                  2000U
-#define CHASSIS_TO_GIMBAL_SEND_PERIOD_MS  5U   /* 200 Hz，总线负载更宽松；需要更高频可调回 2U~4U */
+#define CHASSIS_TO_GIMBAL_SEND_PERIOD_MS  2U   /* 500 Hz，降低底盘 IMU 同步延迟 */
 
 /** 云台 0x304 帧携带的 Yaw 电机相对角度与角速度。 */
 typedef struct

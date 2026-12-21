@@ -210,7 +210,7 @@ Enum_BMI088_Status BMI088_Init(void)
         {ACCEL, ACC_CONF,      0xAA, 0xFF}, /* 输出数据率 400 Hz，普通带宽模式。 */
         {ACCEL, ACC_RANGE,     0x01, 0x03}, /* 加速度量程 ±6 g。 */
         {GYRO, GYRO_RANGE,     0x00, 0x07}, /* 角速度量程 ±2000 °/s。 */
-        {GYRO, GYRO_BANDWIDTH, 0x03, 0x07}  /* 输出数据率 400 Hz，带宽 47 Hz。 */
+        {GYRO, GYRO_BANDWIDTH, 0x02, 0x07}  /* 输出数据率 1000 Hz，带宽 116 Hz。 */
     };
 
     /* 重新初始化时先撤销就绪状态，防止失败后继续按已初始化处理。 */

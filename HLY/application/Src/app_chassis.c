@@ -1,0 +1,190 @@
+/**
+ * @file app_chassis.c
+ * @brief 底盘控制初始化、运动模式处理和四轮速度解算。
+ * @author YLING
+ * @date 2026/12/20
+ *
+ * 锁定、跟随和小陀螺模式先更新底盘速度目标，逆运动学解算再将目标分配给四个 M3508 电机。
+ * 跟随和小陀螺模式均依赖有效的云台相对偏航角。
+ *
+ * @note 原文件由 YLING 于 2026/12/02 创建。
+ */
+
+#include "app_chassis.h"
+#include "app_data_exchange.h"
+#include "app_IMU.h"
+#include "app_motor.h"
+#include "dvc_DJI_M3508.h"
+
+Struct_IMU_Data chassis_imu = {0};
+Struct_Chassis_Control_Config Chassis_Config = {0};
+
+/**
+ * @brief 初始化底盘通信、IMU 和运动控制参数。
+ *
+ * 注册 FDCAN3 遥控接收回调，绑定底盘 IMU，配置跟随与自转参数并清零目标。四轮电机由 App_Chassis_Motor_Init 单独初始化。
+ */
+void App_Chassis_Init(void)
+{
+    App_IMU_Init(80.0f, 20.0f, 0.0f, 40.0f);
+
+    //绑定底盘IMU数据指针
+    Chassis_Config.chassis_imu = &chassis_imu;
+
+    //初始化底盘物理参数
+    Chassis_Config.physical_config.r_center = CHASSIS_R_CENTER;
+    Chassis_Config.physical_config.R = CHASSIS_WHEEL_RADIUS;
+    Chassis_Config.physical_config.max_omega = CHASSIS_MAX_OMEGA;
+    Chassis_Config.physical_config.max_torque = CHASSIS_MAX_TORQUE;
+
+    //初始化底盘跟随控制器
+    Init_Chassis_Follow(&Chassis_Config.follow,
+                        CHASSIS_FOLLOW_KP,
+                        CHASSIS_FOLLOW_OUT_MAX,
+                        CHASSIS_FOLLOW_DT,
+                        CHASSIS_FOLLOW_DEAD_ZONE);
+
+    //初始化小陀螺控制参数
+    Chassis_Config.spin.spin_omega = CHASSIS_SPIN_OMEGA;
+    Chassis_Config.spin.feedforward_k = CHASSIS_FEEDFORWARD_K;
+
+    //初始化云台编码器数据
+    Chassis_Config.gimbal_encoder = (Struct_Gimbal_Encoder_Data){0};
+
+    //初始化云台坐标系目标速度
+    Chassis_Config.gimbal_target_velocity = (Struct_Target_Velocity){0};
+
+    //初始化底盘坐标系目标速度
+    Chassis_Config.chassis_target_velocity = (Struct_Target_Velocity){0};
+
+    //初始化四轮目标角速度
+    Chassis_Config.wheel_velocity = (Struct_Wheel_Velocity){0};
+
+    //初始化传感器数据有效标志
+    Chassis_Config.yaw_valid = false;
+    Chassis_Config.gyro_valid = false;
+}
+
+/**
+ * @brief 将底盘平移和自转目标清零，复位跟随控制器。
+ *
+ * 此处只更新底盘目标与跟随状态。调用 App_Chassis_Velocity_Resolution 后，零速目标才会写入四轮电机。
+ */
+void App_Chassis_Lock(void)
+{
+    //清零底盘目标速度
+    Chassis_Config.chassis_target_velocity.vx = 0.0f;
+    Chassis_Config.chassis_target_velocity.vy = 0.0f;
+    Chassis_Config.chassis_target_velocity.omega = 0.0f;
+    Chassis_Config.chassis_target_velocity.v_vector = 0.0f;
+
+    //复位底盘跟随控制器
+    PID_Reset(&Chassis_Config.follow.PID);
+
+    Chassis_Config.follow.Out = 0.0f;
+    Chassis_Config.follow.Normalized_Angle = 0.0f;
+}
+
+/**
+ * @brief 根据云台相对偏航角生成底盘跟随速度。
+ *
+ * 将相对偏航角取反后用于跟随控制，原角度用于转换平移指令。偏航角无效时执行底盘锁定。
+ */
+void App_Chassis_Follow(void)
+{
+    //获取云台相对底盘的Yaw机械角，单位rad
+    const float yaw_relative = Chassis_Config.gimbal_encoder.Yaw;
+
+    //Yaw数据异常时锁死底盘
+    if (!Chassis_Config.yaw_valid || !isfinite(yaw_relative))
+    {
+        App_Chassis_Lock();
+        return;
+    }
+
+    //计算底盘跟随角速度
+    Chassis_Follow_Calculate(&Chassis_Config.follow, -yaw_relative);
+
+    //跟随模式关闭相位前馈补偿
+    const Struct_Spin_Top_Config follow_config =
+    {
+        .spin_omega = Get_Chassis_Follow_Out(&Chassis_Config.follow),
+        .feedforward_k = 0.0f
+    };
+
+    //将云台坐标系下的目标速度转换至底盘坐标系
+    Calculate_Spin_Top_Target_Velocity(
+        &follow_config,
+        &Chassis_Config.gimbal_target_velocity,
+        yaw_relative,
+        0.0f,
+        &Chassis_Config.chassis_target_velocity
+    );
+}
+
+/**
+ * @brief 生成小陀螺模式的平移和自转目标。
+ *
+ * 相对偏航角无效时锁定底盘。若底盘 Z 轴角速度不可用，前馈补偿按零角速度计算。
+ */
+void App_Chassis_Spin(void)
+{
+    //获取云台相对底盘的Yaw机械角，单位rad
+    const float yaw_relative = Chassis_Config.gimbal_encoder.Yaw;
+
+    //底盘实际自转角速度，单位rad/s
+    float chassis_omega = 0.0f;
+
+    //Yaw数据异常时锁死底盘
+    if (!Chassis_Config.yaw_valid || !isfinite(yaw_relative))
+    {
+        App_Chassis_Lock();
+        return;
+    }
+
+    //获取底盘实际自转角速度
+    if (Chassis_Config.gyro_valid &&
+        Chassis_Config.chassis_imu != NULL)
+    {
+        const float gyro_z = Chassis_Config.chassis_imu->Gyro_Z;
+
+        if (isfinite(gyro_z))
+        {
+            chassis_omega = gyro_z;
+        }
+    }
+
+    //小陀螺目标速度解算
+    Calculate_Spin_Top_Target_Velocity(
+        &Chassis_Config.spin,
+        &Chassis_Config.gimbal_target_velocity,
+        yaw_relative,
+        chassis_omega,
+        &Chassis_Config.chassis_target_velocity
+    );
+}
+
+/**
+ * @brief 解算四轮目标角速度并写入各轮 M3508 对象。
+ *
+ * 以当前底盘速度为输入，按左前、左后、右后、右前的轮位更新速度目标，单位为 rad/s。电机控制和报文发送另行执行。
+ */
+void App_Chassis_Velocity_Resolution(void)
+{
+    //四轮全向底盘逆运动学解算
+    Omni_Wheel_Inverse_Kinematics(&Chassis_Config.physical_config,
+                                  &Chassis_Config.chassis_target_velocity,
+                                  &Chassis_Config.wheel_velocity);
+
+    //设置左前轮目标角速度
+    DJI_M3508_Set_Target_Omega(&LF_M3508, Chassis_Config.wheel_velocity.LF);
+
+    //设置左后轮目标角速度
+    DJI_M3508_Set_Target_Omega(&LB_M3508, Chassis_Config.wheel_velocity.LB);
+
+    //设置右后轮目标角速度
+    DJI_M3508_Set_Target_Omega(&RB_M3508, Chassis_Config.wheel_velocity.RB);
+
+    //设置右前轮目标角速度
+    DJI_M3508_Set_Target_Omega(&RF_M3508, Chassis_Config.wheel_velocity.RF);
+}

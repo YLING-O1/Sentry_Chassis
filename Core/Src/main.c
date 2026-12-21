@@ -138,7 +138,7 @@ int main(void)
   MX_DMA_Init();
   MX_FDCAN2_Init();
   MX_FDCAN3_Init();
-  MX_IWDG_Init();
+  // MX_IWDG_Init();
   MX_SPI1_Init();
   MX_TIM6_Init();
   MX_HRTIM1_Init();
@@ -150,9 +150,9 @@ int main(void)
   App_Chassis_Motor_Init();
   App_Data_Exchange_Init();
 
-  Init_Timer(&tim6_run_timer, 0U);  /* 只累计中断次数，不设置延时触发。 */
-  uint32_t last_tim6_heartbeat = tim6_heartbeat;
-  uint32_t last_iwdg_check_ms = HAL_GetTick();
+  // Init_Timer(&tim6_run_timer, 0U);  /* 只累计中断次数，不设置延时触发。 */
+  // uint32_t last_tim6_heartbeat = tim6_heartbeat;
+  // uint32_t last_iwdg_check_ms = HAL_GetTick();
   
   if (HAL_TIM_Base_Start_IT(&htim6) != HAL_OK ||
       HAL_TIM_Base_Start_IT(&htim7) != HAL_OK ||
@@ -171,22 +171,34 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
 
-    App_IMU_Data_Processing();
-    App_Remote_Control();
-    App_Data_Exchange_Send_Chassis();
+    // App_IMU_Data_Processing();
+    // App_Remote_Control();
+    // App_Data_Exchange_Send_Chassis();
 
-    /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
-    const uint32_t now_ms = HAL_GetTick();
-    if ((now_ms - last_iwdg_check_ms) >= IWDG_CHECK_INTERVAL_MS)
-    {
-      last_iwdg_check_ms = now_ms;
-      const uint32_t current_tim6_heartbeat = tim6_heartbeat;
-      if (current_tim6_heartbeat != last_tim6_heartbeat)
-      {
-        last_tim6_heartbeat = current_tim6_heartbeat;
-        IWDG_Independent_Feed();
-      }
-    }
+    // /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
+    // const uint32_t now_ms = HAL_GetTick();
+    // if ((now_ms - last_iwdg_check_ms) >= IWDG_CHECK_INTERVAL_MS)
+    // {
+    //   last_iwdg_check_ms = now_ms;
+    //   const uint32_t current_tim6_heartbeat = tim6_heartbeat;
+    //   if (current_tim6_heartbeat != last_tim6_heartbeat)
+    //   {
+    //     last_tim6_heartbeat = current_tim6_heartbeat;
+    //     IWDG_Independent_Feed();
+    //   }
+    // }
+
+    DJI_M3508_Set_Target_Omega(&LF_M3508, 2.0f);
+    DJI_M3508_Set_Target_Omega(&LB_M3508, 2.0f);
+    DJI_M3508_Set_Target_Omega(&RB_M3508, 2.0f);
+    DJI_M3508_Set_Target_Omega(&RF_M3508, 2.0f);
+    HAL_Delay(5000);
+
+    DJI_M3508_Set_Target_Omega(&LF_M3508, 15.0f);
+    DJI_M3508_Set_Target_Omega(&LB_M3508, 15.0f);
+    DJI_M3508_Set_Target_Omega(&RB_M3508, 15.0f);
+    DJI_M3508_Set_Target_Omega(&RF_M3508, 15.0f);
+    HAL_Delay(5000);
   }
   /* USER CODE END 3 */
 }

@@ -20,8 +20,8 @@
 #include <stdbool.h>
 
 //底盘物理参数
-#define CHASSIS_R_CENTER          0.200f      //底盘中心到车轮中心距离，m
-#define CHASSIS_WHEEL_RADIUS      0.076f      //全向轮半径，m
+#define CHASSIS_R_CENTER          0.25495f    //底盘中心到车轮中心距离，m
+#define CHASSIS_WHEEL_RADIUS      0.07674f    //全向轮半径，m
 #define CHASSIS_MAX_OMEGA         45.0f       //车轮最大角速度，rad/s
 #define CHASSIS_MAX_TORQUE        2.5f        //车轮最大扭矩，N·m
 
@@ -43,25 +43,25 @@
  */
 typedef struct
 {
-    Struct_IMU_Data *gimbal_imu;                    /**< 预留的云台 IMU 数据指针。当前底盘初始化不绑定此指针，使用前需确认来源。 */
-    Struct_IMU_Data *chassis_imu;                   /**< 指向底盘 IMU 数据，初始化时绑定 chassis_imu 对象，供采样处理与自转补偿使用。 */
+    Struct_IMU_Data *gimbal_imu;                    /**< 预留的云台 IMU 数据指针。当前底盘初始化不绑定此指针 */
+    Struct_IMU_Data *chassis_imu;                   /**< 指向底盘 IMU 数据，初始化时绑定 chassis_imu 对象，供采样处理与自转补偿使用 */
 
-    Struct_Gimbal_Encoder_Data gimbal_encoder;      /**< 云台关节相对机械角，单位为 rad，跟随和自转模式使用其中的 Yaw。 */
+    Struct_Gimbal_Encoder_Data gimbal_encoder;      /**< 云台关节相对机械角，单位为 rad，跟随和自转模式使用其中的 Yaw */
 
-    Struct_Chassis_Config physical_config;          /**< 底盘轮心距、轮半径和轮端速度与扭矩上限，供全向轮解算使用。 */
+    Struct_Chassis_Config physical_config;          /**< 底盘轮心距、轮半径和轮端速度与扭矩上限，供全向轮解算使用 */
 
-    Struct_Chassis_Follow follow;                   /**< 保存跟随控制器的归一化角度、PID 状态和角速度输出，锁定时复位。 */
+    Struct_Chassis_Follow follow;                   /**< 保存跟随控制器的归一化角度、PID 状态和角速度输出，锁定时复位 */
 
-    Struct_Spin_Top_Config spin;                    /**< 小陀螺模式的自转角速度目标及相位前馈时间系数。 */
+    Struct_Spin_Top_Config spin;                    /**< 小陀螺模式的自转角速度目标及相位前馈时间系数 */
 
-    Struct_Target_Velocity gimbal_target_velocity;  /**< 云台坐标系下的运动指令，模式计算读取其中的横向和纵向平移速度。 */
+    Struct_Target_Velocity gimbal_target_velocity;  /**< 云台坐标系下的运动指令，模式计算读取其中的横向和纵向平移速度 */
 
-    Struct_Target_Velocity chassis_target_velocity; /**< 模式处理后的底盘速度目标，锁定时清零，作为四轮速度逆解的输入。 */
+    Struct_Target_Velocity chassis_target_velocity; /**< 模式处理后的底盘速度目标，锁定时清零，作为四轮速度逆解的输入 */
 
-    Struct_Wheel_Velocity wheel_velocity;           /**< 四轮目标角速度，单位为 rad/s，解算后按轮位写入各 M3508 的速度目标。 */
+    Struct_Wheel_Velocity wheel_velocity;           /**< 四轮目标角速度，单位为 rad/s，解算后按轮位写入各 M3508 的速度目标 */
 
-    bool yaw_valid;                                 /**< 云台相对偏航角是否有效。标志为假或角度非有限时，跟随和自转模式转入锁定。 */
-    bool gyro_valid;                                /**< 底盘角速度是否可用于前馈。标志为假时，小陀螺模式按零角速度计算补偿。 */
+    bool yaw_valid;                                 /**< 云台相对偏航角是否有效。标志为假或角度非有限时，跟随和自转模式转入锁定 */
+    bool gyro_valid;                                /**< 底盘角速度是否可用于前馈。标志为假时，小陀螺模式按零角速度计算补偿 */
 
 } Struct_Chassis_Control_Config;
 

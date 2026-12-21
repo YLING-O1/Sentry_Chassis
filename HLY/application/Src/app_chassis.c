@@ -86,6 +86,43 @@ void App_Chassis_Lock(void)
 }
 
 /**
+ * @brief 整车失能或遥控失联时清零目标并将四轮电机切为零转矩卸力。
+ *
+ * 在临界区内复位四轮速度环 PID 并切换为 Control_Method_TORQUE（目标转矩 0），避免主动刹车顶手与积分累积。
+ */
+void App_Chassis_Disable(void)
+{
+    Chassis_Config.gimbal_target_velocity = (Struct_Target_Velocity){0};
+    Chassis_Config.wheel_velocity = (Struct_Wheel_Velocity){0};
+    App_Chassis_Lock();
+
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    DJI_M3508_Set_Target_Omega(&LF_M3508, 0.0f);
+    DJI_M3508_Set_Target_Torque(&LF_M3508, 0.0f);
+    DJI_M3508_Set_Control_Method(&LF_M3508, Control_Method_TORQUE);
+    PID_Reset(&LF_M3508.PID_Omega);
+
+    DJI_M3508_Set_Target_Omega(&LB_M3508, 0.0f);
+    DJI_M3508_Set_Target_Torque(&LB_M3508, 0.0f);
+    DJI_M3508_Set_Control_Method(&LB_M3508, Control_Method_TORQUE);
+    PID_Reset(&LB_M3508.PID_Omega);
+
+    DJI_M3508_Set_Target_Omega(&RB_M3508, 0.0f);
+    DJI_M3508_Set_Target_Torque(&RB_M3508, 0.0f);
+    DJI_M3508_Set_Control_Method(&RB_M3508, Control_Method_TORQUE);
+    PID_Reset(&RB_M3508.PID_Omega);
+
+    DJI_M3508_Set_Target_Omega(&RF_M3508, 0.0f);
+    DJI_M3508_Set_Target_Torque(&RF_M3508, 0.0f);
+    DJI_M3508_Set_Control_Method(&RF_M3508, Control_Method_TORQUE);
+    PID_Reset(&RF_M3508.PID_Omega);
+
+    __set_PRIMASK(primask);
+}
+
+/**
  * @brief 根据云台相对偏航角生成底盘跟随速度。
  *
  * 将相对偏航角取反后用于跟随控制，原角度用于转换平移指令。偏航角无效时执行底盘锁定。
@@ -176,15 +213,16 @@ void App_Chassis_Velocity_Resolution(void)
                                   &Chassis_Config.chassis_target_velocity,
                                   &Chassis_Config.wheel_velocity);
 
-    //设置左前轮目标角速度
+    //设置四轮目标角速度并切回速度闭环
     DJI_M3508_Set_Target_Omega(&LF_M3508, Chassis_Config.wheel_velocity.LF);
+    DJI_M3508_Set_Control_Method(&LF_M3508, Control_Method_OMEGA);
 
-    //设置左后轮目标角速度
     DJI_M3508_Set_Target_Omega(&LB_M3508, Chassis_Config.wheel_velocity.LB);
+    DJI_M3508_Set_Control_Method(&LB_M3508, Control_Method_OMEGA);
 
-    //设置右后轮目标角速度
     DJI_M3508_Set_Target_Omega(&RB_M3508, Chassis_Config.wheel_velocity.RB);
+    DJI_M3508_Set_Control_Method(&RB_M3508, Control_Method_OMEGA);
 
-    //设置右前轮目标角速度
     DJI_M3508_Set_Target_Omega(&RF_M3508, Chassis_Config.wheel_velocity.RF);
+    DJI_M3508_Set_Control_Method(&RF_M3508, Control_Method_OMEGA);
 }

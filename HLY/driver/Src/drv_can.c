@@ -277,8 +277,8 @@ void CAN_Init(FDCAN_HandleTypeDef *hfdcan, FDCAN_Call_Back Callback_Function)
     {
         FDCAN3_Manage_Object.FDCAN_Handler = hfdcan;
         FDCAN3_Manage_Object.Callback_Function = Callback_Function;
-        FDCAN_Filter_Mask_Config(&hfdcan3, 0, FDCAN_FILTER_TO_RXFIFO0, 0x200, 0x7F0);
-        FDCAN_Filter_Mask_Config(&hfdcan3, 1, FDCAN_FILTER_TO_RXFIFO1, 0x10, 0xFC);
+        FDCAN_Filter_Mask_Config(&hfdcan3, 0, FDCAN_FILTER_TO_RXFIFO0, 0x300U, 0x7F0U);
+        FDCAN_Filter_Mask_Config(&hfdcan3, 1, FDCAN_FILTER_TO_RXFIFO1, 0x000U, 0x000U);
         HAL_FDCAN_ConfigGlobalFilter(hfdcan, FDCAN_ACCEPT_IN_RX_FIFO0,
                                      FDCAN_ACCEPT_IN_RX_FIFO1,
                                      FDCAN_REJECT_REMOTE,
@@ -402,40 +402,36 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
         return;
     }
 
+    Struct_FDCAN_Manage_Object *obj = NULL;
     if (hfdcan->Instance == FDCAN1)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &FDCAN1_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN1_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
-        {
-            return;
-        }
-        if (FDCAN1_Manage_Object.Callback_Function != NULL)
-        {
-            FDCAN1_Manage_Object.Callback_Function(&FDCAN1_Manage_Object.Rx_Buffer);
-        }
+        obj = &FDCAN1_Manage_Object;
     }
     else if (hfdcan->Instance == FDCAN2)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &FDCAN2_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN2_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
-        {
-            return;
-        }
-        if (FDCAN2_Manage_Object.Callback_Function != NULL)
-        {
-            FDCAN2_Manage_Object.Callback_Function(&FDCAN2_Manage_Object.Rx_Buffer);
-        }
+        obj = &FDCAN2_Manage_Object;
     }
     else if (hfdcan->Instance == FDCAN3)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &FDCAN3_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN3_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
+        obj = &FDCAN3_Manage_Object;
+    }
+
+    if (obj == NULL)
+    {
+        return;
+    }
+
+    while (HAL_FDCAN_GetRxFifoFillLevel(hfdcan, FDCAN_RX_FIFO0) > 0U)
+    {
+        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0,
+                                   &obj->Rx_Buffer.Header,
+                                   obj->Rx_Buffer.Rx_Data) != HAL_OK)
         {
-            return;
+            break;
         }
-        if (FDCAN3_Manage_Object.Callback_Function != NULL)
+        if (obj->Callback_Function != NULL)
         {
-            FDCAN3_Manage_Object.Callback_Function(&FDCAN3_Manage_Object.Rx_Buffer);
+            obj->Callback_Function(&obj->Rx_Buffer);
         }
     }
 }
@@ -443,7 +439,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 /**
  * @brief 处理 FDCAN 接收 FIFO1 的新消息中断。
  *
- * 按总线实例从 FIFO1 读取一帧并调用已注册的接收回调。未检测到新消息或读取失败时直接返回。
+ * 按总线实例循环排空 FIFO1 并调用已注册的接收回调。未检测到新消息或读取失败时直接退出。
  *
  * @param hfdcan 触发中断的 FDCAN 句柄。
  * @param RxFifo1ITs FIFO1 的中断标志位。
@@ -455,42 +451,36 @@ void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
         return;
     }
 
+    Struct_FDCAN_Manage_Object *obj = NULL;
     if (hfdcan->Instance == FDCAN1)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1, &FDCAN1_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN1_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
-        {
-            return;
-        }
-        if (FDCAN1_Manage_Object.Callback_Function != NULL)
-        {
-            FDCAN1_Manage_Object.Callback_Function(&FDCAN1_Manage_Object.Rx_Buffer);
-        }
+        obj = &FDCAN1_Manage_Object;
     }
     else if (hfdcan->Instance == FDCAN2)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1, &FDCAN2_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN2_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
-        {
-            return;
-        }
-
-        if (FDCAN2_Manage_Object.Callback_Function != NULL)
-        {
-            FDCAN2_Manage_Object.Callback_Function(&FDCAN2_Manage_Object.Rx_Buffer);
-        }
+        obj = &FDCAN2_Manage_Object;
     }
     else if (hfdcan->Instance == FDCAN3)
     {
-        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1, &FDCAN3_Manage_Object.Rx_Buffer.Header,
-                                   FDCAN3_Manage_Object.Rx_Buffer.Rx_Data) != HAL_OK)
-        {
-            return;
-        }
+        obj = &FDCAN3_Manage_Object;
+    }
 
-        if (FDCAN3_Manage_Object.Callback_Function != NULL)
+    if (obj == NULL)
+    {
+        return;
+    }
+
+    while (HAL_FDCAN_GetRxFifoFillLevel(hfdcan, FDCAN_RX_FIFO1) > 0U)
+    {
+        if (HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1,
+                                   &obj->Rx_Buffer.Header,
+                                   obj->Rx_Buffer.Rx_Data) != HAL_OK)
         {
-            FDCAN3_Manage_Object.Callback_Function(&FDCAN3_Manage_Object.Rx_Buffer);
+            break;
+        }
+        if (obj->Callback_Function != NULL)
+        {
+            obj->Callback_Function(&obj->Rx_Buffer);
         }
     }
 }

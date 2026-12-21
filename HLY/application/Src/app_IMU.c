@@ -221,6 +221,7 @@ void App_IMU_Data_Processing(void)
             Chassis_Config.chassis_imu->Accel_Y = Chassis_BMI088_Data.accel_y_m_s2;
             Chassis_Config.chassis_imu->Accel_Z = Chassis_BMI088_Data.accel_z_m_s2;
             Chassis_Config.chassis_imu->temperature = Chassis_BMI088_Data.temperature_c;
+            Chassis_Config.gyro_valid = isfinite(Chassis_Config.chassis_imu->Gyro_Z);
 
             float dt = (float)elapsed_ms * 0.001f;
             if (dt > 0.05f)
@@ -229,5 +230,13 @@ void App_IMU_Data_Processing(void)
             }
             App_IMU_Solve_Attitude(Chassis_Config.chassis_imu, dt);
         }
+        else
+        {
+            Chassis_Config.gyro_valid = false;
+        }
+    }
+    else if (!imu_ready)
+    {
+        Chassis_Config.gyro_valid = false;
     }
 }

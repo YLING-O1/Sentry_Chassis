@@ -32,7 +32,7 @@
 #define CHASSIS_FOLLOW_DEAD_ZONE  (PI / 12.0f)//跟随死区，15°
 
 //底盘小陀螺参数
-#define CHASSIS_SPIN_OMEGA        8.0f        //小陀螺目标角速度，rad/s
+#define CHASSIS_SPIN_OMEGA        4.0f        //小陀螺目标角速度，rad/s（调试期先用 4.0，平移正常后再逐步提高）
 #define CHASSIS_FEEDFORWARD_K     0.0f        //相位前馈补偿系数，s
 
 /**
@@ -80,6 +80,12 @@ void App_Chassis_Init(void);
  * 此处只更新底盘目标与跟随状态。调用 App_Chassis_Velocity_Resolution 后，零速目标才会写入四轮电机。
  */
 void App_Chassis_Lock(void);
+/**
+ * @brief 整车失能或遥控失联时清零目标并将四轮电机切为零转矩卸力。
+ *
+ * 在临界区内复位四轮速度环 PID 并切换为 Control_Method_TORQUE（目标转矩 0），避免主动刹车顶手与积分累积。
+ */
+void App_Chassis_Disable(void);
 /**
  * @brief 根据云台相对偏航角生成底盘跟随速度。
  *

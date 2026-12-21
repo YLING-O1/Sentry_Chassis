@@ -26,10 +26,14 @@ void Omni_Wheel_Inverse_Kinematics(const Struct_Chassis_Config* config, const St
                                    Struct_Wheel_Velocity* output)
 {
     //基础运动学方程：计算车轮处所需的线速度 (m/s)
-    float v_LF = - SQRT_2_OVER_2 * target->vx + SQRT_2_OVER_2 * target->vy + target->omega * config->r_center;
-    float v_LB = - SQRT_2_OVER_2 * target->vx - SQRT_2_OVER_2 * target->vy + target->omega * config->r_center;
-    float v_RB =   SQRT_2_OVER_2 * target->vx - SQRT_2_OVER_2 * target->vy + target->omega * config->r_center;
-    float v_RF =   SQRT_2_OVER_2 * target->vx + SQRT_2_OVER_2 * target->vy + target->omega * config->r_center;
+    //底盘坐标系：+vx 向右，+vy 向前，+omega 逆时针（俯视 CCW）
+    //标准外伸轴 M3508（面对输出轴 CCW 为正）正转时底盘顺时针转，故取 -1.0f；
+    //若实车电机安装方向相反，改为 +1.0f
+    const float wheel_dir = -1.0f;
+    float v_LF = wheel_dir * (-SQRT_2_OVER_2 * target->vx - SQRT_2_OVER_2 * target->vy + target->omega * config->r_center);
+    float v_LB = wheel_dir * ( SQRT_2_OVER_2 * target->vx - SQRT_2_OVER_2 * target->vy + target->omega * config->r_center);
+    float v_RB = wheel_dir * ( SQRT_2_OVER_2 * target->vx + SQRT_2_OVER_2 * target->vy + target->omega * config->r_center);
+    float v_RF = wheel_dir * (-SQRT_2_OVER_2 * target->vx + SQRT_2_OVER_2 * target->vy + target->omega * config->r_center);
 
     //线速度转角速度：v = ω * R -> ω = v / R (rad/s)
     output->LF = v_LF / config->R;
@@ -84,10 +88,11 @@ void Omni_Wheel_Inverse_Dynamics(const Struct_Chassis_Config* config, const Stru
 
     //计算各车轮所需的地面摩擦力 (单位: N)
     //符号矩阵与逆运动学雅可比矩阵完全对称对应
-    float f_LF = - sqrt2_over_4 * target_force->Fx + sqrt2_over_4 * target_force->Fy + mz_part;
-    float f_LB = - sqrt2_over_4 * target_force->Fx - sqrt2_over_4 * target_force->Fy + mz_part;
-    float f_RB =   sqrt2_over_4 * target_force->Fx - sqrt2_over_4 * target_force->Fy + mz_part;
-    float f_RF =   sqrt2_over_4 * target_force->Fx + sqrt2_over_4 * target_force->Fy + mz_part;
+    const float wheel_dir = -1.0f;
+    float f_LF = wheel_dir * (-sqrt2_over_4 * target_force->Fx - sqrt2_over_4 * target_force->Fy + mz_part);
+    float f_LB = wheel_dir * ( sqrt2_over_4 * target_force->Fx - sqrt2_over_4 * target_force->Fy + mz_part);
+    float f_RB = wheel_dir * ( sqrt2_over_4 * target_force->Fx + sqrt2_over_4 * target_force->Fy + mz_part);
+    float f_RF = wheel_dir * (-sqrt2_over_4 * target_force->Fx + sqrt2_over_4 * target_force->Fy + mz_part);
 
     //地面摩擦力转换为电机扭矩：τ = F * R (单位: N·m)
     output_torque->LF = f_LF * config->R;

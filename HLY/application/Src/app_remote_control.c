@@ -134,9 +134,7 @@ void App_Remote_Control(void)
         SC_State = SHOOT_STOP;
         SD_State = GIMBAL_MANUAL;
 
-        Chassis_Config.gimbal_target_velocity = (Struct_Target_Velocity){0};
-        App_Chassis_Lock();
-        App_Chassis_Velocity_Resolution();
+        App_Chassis_Disable();
         return;
     }
 
@@ -194,12 +192,10 @@ void App_Remote_Control(void)
         SD_State = GIMBAL_MANUAL;
     }
 
-    /* 总使能开关为关：统一安全停机 */
+    /* 总使能开关为关：统一安全卸力停机 */
     if (SA_State != Robot_Enable)
     {
-        Chassis_Config.gimbal_target_velocity = (Struct_Target_Velocity){0};
-        App_Chassis_Lock();
-        App_Chassis_Velocity_Resolution();
+        App_Chassis_Disable();
         return;
     }
 

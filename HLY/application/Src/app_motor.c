@@ -46,18 +46,18 @@ void App_Chassis_Motor_Init(void)
     DJI_M3508_Init(&hfdcan2, &RF_M3508, RM_Motor_ID_0x204, Control_Method_OMEGA,
         3591.0f/187.0f, 2.5f);
 
-    PID_Init(&LF_M3508.PID_Omega, 5200.0f, 0.001f, 0.0f, 0.0f, 8192.0f, 5000.0f,
+    PID_Init(&LF_M3508.PID_Omega, 1500.0f, 13000.0f, 0.0f, 0.0f, 3500.0f, 5000.0f,
              0.001f, 0.0f, PID_Dead_Zone_Continuous_Disable,
-             5.0f, 15.0f, 0.0f, 1);
-    PID_Init(&LB_M3508.PID_Omega, 4000.0f, 0.0f, 0.0f, 0.0f, 8192.0f, 5000.0f,
+             1.0f, 3.0f, 0.0f, 1);
+    PID_Init(&LB_M3508.PID_Omega, 1650.0f, 15000.0f, 0.0f, 0.0f, 3500.0f, 5000.0f,
              0.001f, 0.0f,  PID_Dead_Zone_Continuous_Disable,
-             5.0f, 15.0f, 0.0f, 1);
-    PID_Init(&RB_M3508.PID_Omega, 5000.0f, 0.001f, 0.0f, 0.0f, 8192.0f, 5000.0f,
+             1.0f, 3.0f, 0.0f, 1);
+    PID_Init(&RB_M3508.PID_Omega, 1800.0f, 15000.0f, 0.0f, 0.0f, 3500.0f, 5000.0f,
              0.001f, 0.0f,  PID_Dead_Zone_Continuous_Disable,
-             5.0f, 15.0f, 0.0f, 1);
-    PID_Init(&RF_M3508.PID_Omega, 2000.0f, 0.0f, 0.0f, 0.0f, 8192.0f, 5000.0f,
+             1.0f, 3.0f, 0.0f, 1);
+    PID_Init(&RF_M3508.PID_Omega, 2000.0f, 16000.0f, 0.0f, 0.0f, 3500.0f, 5000.0f,
              0.001f, 0.0f, PID_Dead_Zone_Continuous_Disable,
-             5.0f, 15.0f, 0.0f, 1);
+             1.0f, 3.0f, 0.0f, 1);
 }
 
 /**

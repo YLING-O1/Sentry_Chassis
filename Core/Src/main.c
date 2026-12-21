@@ -138,7 +138,7 @@ int main(void)
   MX_DMA_Init();
   MX_FDCAN2_Init();
   MX_FDCAN3_Init();
-  // MX_IWDG_Init();
+  MX_IWDG_Init();
   MX_SPI1_Init();
   MX_TIM6_Init();
   MX_HRTIM1_Init();

@@ -181,7 +181,7 @@ int main(void)
     App_IMU_Data_Processing();
     App_Remote_Control();
     App_Data_Exchange_Send_Chassis();
-    pm_online = DVC_Power_Meter_Get_Snapshot(&chassis_power_meter, &pm_data, &pm_status);
+    pm_online = Dvc_Power_Meter_Get_Snapshot(&chassis_power_meter, &pm_data, &pm_status);
 
     /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
     const uint32_t now_ms = HAL_GetTick();

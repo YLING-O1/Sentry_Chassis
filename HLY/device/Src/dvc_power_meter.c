@@ -234,6 +234,7 @@ float DVC_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power)
 
     if (DVC_Power_Meter_Get_Snapshot(pm, &data, &status) &&
         status.pe_valid &&
+        ((status.diag_flags & POWER_METER_DIAG_MATHOF) == 0U) &&
         isfinite(data.power))
     {
         return data.power;
@@ -274,6 +275,7 @@ bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
     Struct_Power_Meter_Status status = {0};
     if (DVC_Power_Meter_Get_Snapshot(pm, &data, &status) &&
         status.vi_valid &&
+        ((status.diag_flags & POWER_METER_DIAG_MATHOF) == 0U) &&
         isfinite(data.current))
     {
         *current_out = data.current;
@@ -286,16 +288,9 @@ bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
 
 HAL_StatusTypeDef DVC_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm)
 {
-    if ((pm == NULL) ||
-        (pm->hfdcan == NULL) ||
-        (HAL_FDCAN_GetState(pm->hfdcan) != HAL_FDCAN_STATE_BUSY))
+    if ((pm == NULL) || (pm->hfdcan == NULL))
     {
         return HAL_ERROR;
-    }
-
-    if (HAL_FDCAN_GetTxFifoFreeLevel(pm->hfdcan) == 0U)
-    {
-        return HAL_BUSY;
     }
 
     const uint8_t tx_data[POWER_METER_FRAME_SIZE] = {
@@ -304,5 +299,23 @@ HAL_StatusTypeDef DVC_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm)
         0U, 0U, 0U, 0U, 0U, 0U
     };
 
-    return FDCAN_Send_Data(pm->hfdcan, POWER_METER_CMD_ID, FDCAN_STANDARD_ID, tx_data);
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    HAL_StatusTypeDef st;
+    if (HAL_FDCAN_GetState(pm->hfdcan) != HAL_FDCAN_STATE_BUSY)
+    {
+        st = HAL_ERROR;
+    }
+    else if (HAL_FDCAN_GetTxFifoFreeLevel(pm->hfdcan) == 0U)
+    {
+        st = HAL_BUSY;
+    }
+    else
+    {
+        st = FDCAN_Send_Data(pm->hfdcan, POWER_METER_CMD_ID, FDCAN_STANDARD_ID, tx_data);
+    }
+
+    __set_PRIMASK(primask);
+    return st;
 }

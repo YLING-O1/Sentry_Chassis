@@ -71,7 +71,6 @@ void MX_TIM3_Init(void)
   /* USER CODE END TIM3_Init 2 */
 
 }
-
 /* TIM6 init function */
 void MX_TIM6_Init(void)
 {
@@ -105,7 +104,6 @@ void MX_TIM6_Init(void)
   /* USER CODE END TIM6_Init 2 */
 
 }
-
 /* TIM7 init function */
 void MX_TIM7_Init(void)
 {

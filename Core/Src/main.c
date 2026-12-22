@@ -39,6 +39,7 @@
 #include "app_IMU.h"
 #include "app_motor.h"
 #include "app_remote_control.h"
+#include "dvc_power_meter.h"
 #include "drv_wdg.h"
 /* USER CODE END Includes */
 
@@ -60,8 +61,14 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+
 static Struct_Timer tim6_run_timer;
 static volatile uint32_t tim6_heartbeat;  /* TIM6 中断写入，主循环只读计数快照 */
+
+static Struct_Power_Meter_Data   pm_data = {0};
+static Struct_Power_Meter_Status pm_status = {0};
+static bool pm_online = false;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -174,6 +181,7 @@ int main(void)
     App_IMU_Data_Processing();
     App_Remote_Control();
     App_Data_Exchange_Send_Chassis();
+    pm_online = DVC_Power_Meter_Get_Snapshot(&chassis_power_meter, &pm_data, &pm_status);
 
     /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
     const uint32_t now_ms = HAL_GetTick();
@@ -219,14 +227,13 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI|RCC_OSCILLATORTYPE_LSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI|RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.LSIState = RCC_LSI_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
-  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = RCC_PLLM_DIV1;
-  RCC_OscInitStruct.PLL.PLLN = 18;
+  RCC_OscInitStruct.PLL.PLLN = 36;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
   RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV2;
   RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;

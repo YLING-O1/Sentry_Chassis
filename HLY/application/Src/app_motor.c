@@ -10,6 +10,7 @@
 
 #include "stm32g4xx_hal.h"
 #include "app_motor.h"
+#include "dvc_power_meter.h"
 #include "drv_can.h"
 
 Struct_RM_Motor_M3508 LF_M3508;
@@ -35,6 +36,7 @@ float RF_M3508_Omega = 0.0f;
  */
 void App_Chassis_Motor_Init(void)
 {
+    DVC_Power_Meter_Init(&chassis_power_meter, &hfdcan2); 
     CAN_Init(&hfdcan2, App_Chassis_Motor_Callback);
 
     DJI_M3508_Init(&hfdcan2, &LF_M3508, RM_Motor_ID_0x201, Control_Method_OMEGA,
@@ -97,7 +99,8 @@ void App_Chassis_Motor_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
                 RF_M3508_Torque = DJI_M3508_Get_Now_Torque(&RF_M3508);
             }
             break;
-        default:
+    default:
+        DVC_Power_Meter_CAN_RxCallback(&chassis_power_meter, Rx_Buffer);
             break;
     }
 }

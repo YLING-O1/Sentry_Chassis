@@ -33,6 +33,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+
 #include "alg_timer.h"
 #include "app_chassis.h"
 #include "app_data_exchange.h"
@@ -41,6 +42,7 @@
 #include "app_remote_control.h"
 #include "dvc_power_meter.h"
 #include "drv_wdg.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -50,7 +52,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+
 #define IWDG_CHECK_INTERVAL_MS  50U
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/

@@ -36,7 +36,7 @@ void Init_Chassis_Follow(Struct_Chassis_Follow* follow, float kp, float out_max,
     // 调用提供的 PID_Init 接口初始化底层控制器
     // 仅配置 Kp, out_max, d_t, dead_zone，其余 I/D/F 和高级功能参数赋 0
     PID_Init(&follow->PID, kp, 0.0f, 0.0f, 0.0f, 0.0f, out_max, d_t,
-             dead_zone, PID_Dead_Zone_Continuous_Disable,
+             dead_zone, PID_Dead_Zone_Continuous_Enable,
              0.0f, 0.0f, 0.0f, PID_D_First_Disable);
 
     // 底盘跟随的目标值始终为0

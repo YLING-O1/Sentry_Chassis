@@ -80,11 +80,33 @@ static float Remote_Stick_To_Norm(uint16_t us)
     return norm;
 }
 
-/** @brief 用右摇杆 CH1/CH2 更新云台坐标系下的目标平移速度。 */
-static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us)
+/** @brief 按与云台完全一致的死区与增益，由 CH4 计算底盘跟随速度前馈（rad/s）。 */
+static float Remote_Follow_FF_Omega(uint16_t ch4_us)
+{
+    int32_t offset = (int32_t)ch4_us - (int32_t)RC_CH_MID_US;
+    if (offset > (int32_t)RC_CH_HALF_RANGE_US)
+    {
+        offset = (int32_t)RC_CH_HALF_RANGE_US;
+    }
+    else if (offset < -(int32_t)RC_CH_HALF_RANGE_US)
+    {
+        offset = -(int32_t)RC_CH_HALF_RANGE_US;
+    }
+
+    if ((offset >= -(int32_t)RC_CH_DEADBAND_US) && (offset <= (int32_t)RC_CH_DEADBAND_US))
+    {
+        return 0.0f;
+    }
+
+    return (float)offset * CHASSIS_FOLLOW_FF_KX;
+}
+
+/** @brief 用右摇杆 CH1/CH2 更新云台坐标系下的平移速度，并在跟随模式下由左摇杆 CH4 生成自转前馈。 */
+static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us, uint16_t ch4_us)
 {
     float vx = CHASSIS_RC_VX_DIR * Remote_Stick_To_Norm(ch1_us) * CHASSIS_RC_MAX_SPEED_MPS;
     float vy = CHASSIS_RC_VY_DIR * Remote_Stick_To_Norm(ch2_us) * CHASSIS_RC_MAX_SPEED_MPS;
+    float omega_ff = (SB_State == CHASSIS_FOLLOW) ? Remote_Follow_FF_Omega(ch4_us) : 0.0f;
 
     /* 圆形合速度限幅，避免斜向打满时速度变成 √2 倍 */
     float v_vec = sqrtf(vx * vx + vy * vy);
@@ -99,7 +121,7 @@ static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us)
     Chassis_Config.gimbal_target_velocity.vx       = vx;
     Chassis_Config.gimbal_target_velocity.vy       = vy;
     Chassis_Config.gimbal_target_velocity.v_vector = v_vec;
-    Chassis_Config.gimbal_target_velocity.omega    = 0.0f;
+    Chassis_Config.gimbal_target_velocity.omega    = omega_ff;
 }
 
 /**
@@ -199,7 +221,7 @@ void App_Remote_Control(void)
         return;
     }
 
-    Remote_Update_Chassis_Velocity(us[0], us[1]);
+    Remote_Update_Chassis_Velocity(us[0], us[1], us[3]);
 
     switch (SB_State)
     {

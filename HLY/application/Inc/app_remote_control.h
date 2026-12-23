@@ -20,6 +20,7 @@
 #define CHASSIS_RC_MAX_SPEED_MPS  1.5f    /* 右摇杆满打时的最大平移速度（m/s，调试先从小值起） */
 #define CHASSIS_RC_VX_DIR         ( 1.0f) /* CH1 左右方向反了就改 -1.0f */
 #define CHASSIS_RC_VY_DIR         ( 1.0f) /* CH2 前后方向反了就改 -1.0f */
+#define CHASSIS_FOLLOW_FF_KX      (-0.006f) /* 跟随模式左摇杆 CH4 角速度前馈系数（与云台 kx1 一致，反了改正号） */
 
 /**
  * @brief 遥控器 SA、SB、SC、SD 四个开关共用的状态值。

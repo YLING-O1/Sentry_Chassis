@@ -139,13 +139,23 @@ void App_Chassis_Follow(void)
         return;
     }
 
-    //计算底盘跟随角速度
+    //计算底盘跟随角度纠偏角速度，并叠加 CH4 旋转速度前馈消除稳态滞后
     Chassis_Follow_Calculate(&Chassis_Config.follow, -yaw_relative);
+    float follow_omega = Get_Chassis_Follow_Out(&Chassis_Config.follow)
+                       + Chassis_Config.gimbal_target_velocity.omega;
+    if (follow_omega >  CHASSIS_FOLLOW_OUT_MAX)
+    {
+        follow_omega =  CHASSIS_FOLLOW_OUT_MAX;
+    }
+    else if (follow_omega < -CHASSIS_FOLLOW_OUT_MAX)
+    {
+        follow_omega = -CHASSIS_FOLLOW_OUT_MAX;
+    }
 
     //跟随模式关闭相位前馈补偿
     const Struct_Spin_Top_Config follow_config =
     {
-        .spin_omega = Get_Chassis_Follow_Out(&Chassis_Config.follow),
+        .spin_omega = follow_omega,
         .feedforward_k = 0.0f
     };
 

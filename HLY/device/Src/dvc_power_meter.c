@@ -27,7 +27,7 @@ static uint32_t Unpack_U32_BE(const uint8_t *src)
            ((uint32_t)src[3]);
 }
 
-void DVC_Power_Meter_Init(Struct_Power_Meter *pm, FDCAN_HandleTypeDef *hfdcan)
+void Dvc_Power_Meter_Init(Struct_Power_Meter *pm, FDCAN_HandleTypeDef *hfdcan)
 {
     if (pm == NULL)
     {
@@ -41,7 +41,7 @@ void DVC_Power_Meter_Init(Struct_Power_Meter *pm, FDCAN_HandleTypeDef *hfdcan)
     __set_PRIMASK(primask);
 }
 
-void DVC_Power_Meter_Reset(Struct_Power_Meter *pm)
+void Dvc_Power_Meter_Reset(Struct_Power_Meter *pm)
 {
     if (pm == NULL)
     {
@@ -56,7 +56,7 @@ void DVC_Power_Meter_Reset(Struct_Power_Meter *pm)
     __set_PRIMASK(primask);
 }
 
-void DVC_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_Rx_Buffer *rx)
+void Dvc_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_Rx_Buffer *rx)
 {
     if ((pm == NULL) ||
         (rx == NULL) ||
@@ -167,7 +167,7 @@ void DVC_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_R
     pm->frame_mask = 0U;
 }
 
-bool DVC_Power_Meter_Get_Snapshot(Struct_Power_Meter *pm,
+bool Dvc_Power_Meter_Get_Snapshot(Struct_Power_Meter *pm,
                                   Struct_Power_Meter_Data *data_out,
                                   Struct_Power_Meter_Status *status_out)
 {
@@ -217,23 +217,24 @@ bool DVC_Power_Meter_Get_Snapshot(Struct_Power_Meter *pm,
     return valid;
 }
 
-bool DVC_Power_Meter_Is_Online(Struct_Power_Meter *pm)
+bool Dvc_Power_Meter_Is_Online(Struct_Power_Meter *pm)
 {
-    return DVC_Power_Meter_Get_Snapshot(pm, NULL, NULL);
+    return Dvc_Power_Meter_Get_Snapshot(pm, NULL, NULL);
 }
 
-bool DVC_Power_Meter_Is_Timeout(Struct_Power_Meter *pm)
+bool Dvc_Power_Meter_Is_Timeout(Struct_Power_Meter *pm)
 {
-    return !DVC_Power_Meter_Get_Snapshot(pm, NULL, NULL);
+    return !Dvc_Power_Meter_Get_Snapshot(pm, NULL, NULL);
 }
 
-float DVC_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power)
+float Dvc_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power)
 {
     Struct_Power_Meter_Data data = {0};
     Struct_Power_Meter_Status status = {0};
 
-    if (DVC_Power_Meter_Get_Snapshot(pm, &data, &status) &&
+    if (Dvc_Power_Meter_Get_Snapshot(pm, &data, &status) &&
         status.pe_valid &&
+        ((status.diag_flags & POWER_METER_DIAG_MATHOF) == 0U) &&
         isfinite(data.power))
     {
         return data.power;
@@ -242,7 +243,7 @@ float DVC_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power)
     return fallback_power;
 }
 
-bool DVC_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out)
+bool Dvc_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out)
 {
     if (voltage_out == NULL)
     {
@@ -251,7 +252,7 @@ bool DVC_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out)
 
     Struct_Power_Meter_Data data = {0};
     Struct_Power_Meter_Status status = {0};
-    if (DVC_Power_Meter_Get_Snapshot(pm, &data, &status) &&
+    if (Dvc_Power_Meter_Get_Snapshot(pm, &data, &status) &&
         status.vi_valid &&
         isfinite(data.bus_voltage))
     {
@@ -263,7 +264,7 @@ bool DVC_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out)
     return false;
 }
 
-bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
+bool Dvc_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
 {
     if (current_out == NULL)
     {
@@ -272,8 +273,9 @@ bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
 
     Struct_Power_Meter_Data data = {0};
     Struct_Power_Meter_Status status = {0};
-    if (DVC_Power_Meter_Get_Snapshot(pm, &data, &status) &&
+    if (Dvc_Power_Meter_Get_Snapshot(pm, &data, &status) &&
         status.vi_valid &&
+        ((status.diag_flags & POWER_METER_DIAG_MATHOF) == 0U) &&
         isfinite(data.current))
     {
         *current_out = data.current;
@@ -284,18 +286,11 @@ bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out)
     return false;
 }
 
-HAL_StatusTypeDef DVC_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm)
+HAL_StatusTypeDef Dvc_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm)
 {
-    if ((pm == NULL) ||
-        (pm->hfdcan == NULL) ||
-        (HAL_FDCAN_GetState(pm->hfdcan) != HAL_FDCAN_STATE_BUSY))
+    if ((pm == NULL) || (pm->hfdcan == NULL))
     {
         return HAL_ERROR;
-    }
-
-    if (HAL_FDCAN_GetTxFifoFreeLevel(pm->hfdcan) == 0U)
-    {
-        return HAL_BUSY;
     }
 
     const uint8_t tx_data[POWER_METER_FRAME_SIZE] = {
@@ -304,5 +299,23 @@ HAL_StatusTypeDef DVC_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm)
         0U, 0U, 0U, 0U, 0U, 0U
     };
 
-    return FDCAN_Send_Data(pm->hfdcan, POWER_METER_CMD_ID, FDCAN_STANDARD_ID, tx_data);
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    HAL_StatusTypeDef st;
+    if (HAL_FDCAN_GetState(pm->hfdcan) != HAL_FDCAN_STATE_BUSY)
+    {
+        st = HAL_ERROR;
+    }
+    else if (HAL_FDCAN_GetTxFifoFreeLevel(pm->hfdcan) == 0U)
+    {
+        st = HAL_BUSY;
+    }
+    else
+    {
+        st = FDCAN_Send_Data(pm->hfdcan, POWER_METER_CMD_ID, FDCAN_STANDARD_ID, tx_data);
+    }
+
+    __set_PRIMASK(primask);
+    return st;
 }

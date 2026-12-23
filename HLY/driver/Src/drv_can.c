@@ -265,8 +265,8 @@ void CAN_Init(FDCAN_HandleTypeDef *hfdcan, FDCAN_Call_Back Callback_Function)
     {
         FDCAN2_Manage_Object.FDCAN_Handler = hfdcan;
         FDCAN2_Manage_Object.Callback_Function = Callback_Function;
-        FDCAN_Filter_Mask_Config(&hfdcan2, 0, FDCAN_FILTER_TO_RXFIFO0, 0x200, 0x7F0);
-        FDCAN_Filter_Mask_Config(&hfdcan2, 1, FDCAN_FILTER_TO_RXFIFO1, 0x10, 0xFC);
+        FDCAN_Filter_Mask_Config(&hfdcan2, 0, FDCAN_FILTER_TO_RXFIFO0, 0x200U, 0x7F0U);
+        FDCAN_Filter_Mask_Config(&hfdcan2, 1, FDCAN_FILTER_TO_RXFIFO1, 0x400U, 0x7F0U);
         HAL_FDCAN_ConfigGlobalFilter(hfdcan, FDCAN_ACCEPT_IN_RX_FIFO0,
                                      FDCAN_ACCEPT_IN_RX_FIFO1,
                                      FDCAN_REJECT_REMOTE,

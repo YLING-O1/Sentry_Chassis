@@ -122,13 +122,13 @@ extern Struct_Power_Meter chassis_power_meter;
  * @param pm     功率计管理对象指针。
  * @param hfdcan 所接 FDCAN 外设句柄（例如 &hfdcan2 或 &hfdcan3，仅接收不发命令时可传 NULL）。
  */
-void DVC_Power_Meter_Init(Struct_Power_Meter *pm, FDCAN_HandleTypeDef *hfdcan);
+void Dvc_Power_Meter_Init(Struct_Power_Meter *pm, FDCAN_HandleTypeDef *hfdcan);
 
 /**
  * @brief 复位功率计接收缓存与在线状态（保留已绑定的 hfdcan 句柄）。
  * @param pm 功率计管理对象指针。
  */
-void DVC_Power_Meter_Reset(Struct_Power_Meter *pm);
+void Dvc_Power_Meter_Reset(Struct_Power_Meter *pm);
 
 /**
  * @brief 解析功率计回传的 0x401 ~ 0x404 标准数据帧。
@@ -139,7 +139,7 @@ void DVC_Power_Meter_Reset(Struct_Power_Meter *pm);
  * @param pm 功率计管理对象指针。
  * @param rx drv_can 接收回调传入的帧头和数据区。
  */
-void DVC_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_Rx_Buffer *rx);
+void Dvc_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_Rx_Buffer *rx);
 
 /**
  * @brief 在短临界区内原子读取功率计数据与状态快照，并自动检查超时。
@@ -151,19 +151,19 @@ void DVC_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_R
  *               （各物理量是否有效仍应检查 status_out->vi_valid / pe_valid / qt_valid）。
  * @retval false 未收到完整帧组、参数无效或已超时（输出结构体已清零）。
  */
-bool DVC_Power_Meter_Get_Snapshot(Struct_Power_Meter *pm,
+bool Dvc_Power_Meter_Get_Snapshot(Struct_Power_Meter *pm,
                                   Struct_Power_Meter_Data *data_out,
                                   Struct_Power_Meter_Status *status_out);
 
 /**
  * @brief 判断功率计 CAN 链路是否在线（未超时）。
  */
-bool DVC_Power_Meter_Is_Online(Struct_Power_Meter *pm);
+bool Dvc_Power_Meter_Is_Online(Struct_Power_Meter *pm);
 
 /**
  * @brief 判断功率计 CAN 链路是否失联/超时。
  */
-bool DVC_Power_Meter_Is_Timeout(Struct_Power_Meter *pm);
+bool Dvc_Power_Meter_Is_Timeout(Struct_Power_Meter *pm);
 
 /**
  * @brief 便捷获取实时功率（W），直接适配 alg_power_management 的 current_power 输入。
@@ -174,19 +174,19 @@ bool DVC_Power_Meter_Is_Timeout(Struct_Power_Meter *pm);
  * @param fallback_power 离线或数据无效时的降级返回值（例如 referee_limit_power）。
  * @return 实测功率或降级功率（W）。
  */
-float DVC_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power);
+float Dvc_Power_Meter_Get_Power(Struct_Power_Meter *pm, float fallback_power);
 
 /**
  * @brief 便捷获取母线电压（V）。
  * @return true 表示在线且 vi_valid 有效，false 表示无效（*voltage_out 置 0）。
  */
-bool DVC_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out);
+bool Dvc_Power_Meter_Get_Voltage(Struct_Power_Meter *pm, float *voltage_out);
 
 /**
  * @brief 便捷获取母线电流（A）。
  * @return true 表示在线且 vi_valid 有效，false 表示无效（*current_out 置 0）。
  */
-bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out);
+bool Dvc_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out);
 
 /**
  * @brief 通过绑定的 FDCAN 发送 0x410 控制帧，通知功率计清零 INA228 能量与电荷累计值。
@@ -195,7 +195,7 @@ bool DVC_Power_Meter_Get_Current(Struct_Power_Meter *pm, float *current_out);
  * @retval HAL_BUSY  发送队列已满。
  * @retval HAL_ERROR 未绑定 FDCAN 句柄、总线未启动或发送失败。
  */
-HAL_StatusTypeDef DVC_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm);
+HAL_StatusTypeDef Dvc_Power_Meter_Send_Clear_Accum(Struct_Power_Meter *pm);
 
 #ifdef __cplusplus
 }

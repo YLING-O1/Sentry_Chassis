@@ -7,9 +7,9 @@
  * 使用周期置位、比较复位和重复事件装载；关闭时直接禁止 TC1 输出。
  * 占空比按实际周期换算，调用者独占该通道。
  */
+
 #include "drv_pwm.h"
 #include "hrtim.h"
-
 #include <stdbool.h>
 
 static bool ready;

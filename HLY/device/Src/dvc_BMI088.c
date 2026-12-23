@@ -7,12 +7,12 @@
  * 加速度计和陀螺仪共用 SPI1，片选分别使用工程定义的 CS_Accel 和 CS_Gyro。
  * 恒温控制复用 alg_PID 与 drv_pwm；普通采样不启动加热，温控须由同一前台任务维护。
  */
+
 #include "dvc_BMI088.h"
 #include "alg_PID.h"
 #include "drv_pwm.h"
 #include "drv_spi.h"
 #include "spi.h"
-
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>

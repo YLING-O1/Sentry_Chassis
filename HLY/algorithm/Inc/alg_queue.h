@@ -8,7 +8,6 @@
  * 队列存储在初始化时动态分配，不再使用时须调用 Free_Queue 释放。
  */
 
-
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_QUEUE_H
 #define ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_QUEUE_H
 

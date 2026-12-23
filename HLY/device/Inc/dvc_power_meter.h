@@ -21,9 +21,9 @@
 #ifndef SENTRY_CHASSIS_DVC_POWER_METER_H
 #define SENTRY_CHASSIS_DVC_POWER_METER_H
 
+#include "drv_can.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include "drv_can.h"
 #include "stm32g4xx_hal.h"
 
 #ifdef __cplusplus

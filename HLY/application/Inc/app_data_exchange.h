@@ -8,6 +8,7 @@
  * 0x304~0x309 携带云台 Yaw 电机与 IMU 数据，0x301 携带云台运行状态和数据有效位。
  * 0x101~0x105 携带底盘 IMU 数据，0x106 携带底盘运行状态和数据有效位。
  */
+
 #ifndef SENTRY_CHASSIS_APP_DATA_EXCHANGE_H
 #define SENTRY_CHASSIS_APP_DATA_EXCHANGE_H
 

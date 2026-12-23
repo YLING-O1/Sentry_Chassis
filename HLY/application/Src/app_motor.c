@@ -8,10 +8,10 @@
  * 角速度单位为 rad/s，转矩反馈保留电调的原始数值。
  */
 
-#include "stm32g4xx_hal.h"
 #include "app_motor.h"
 #include "dvc_power_meter.h"
 #include "drv_can.h"
+#include "stm32g4xx_hal.h"
 
 Struct_RM_Motor_M3508 LF_M3508;
 Struct_RM_Motor_M3508 LB_M3508;

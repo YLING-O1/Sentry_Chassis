@@ -6,11 +6,9 @@
  *
  * 将平移和自转分量投影到各轮的驱动方向，通过轮半径换算角速度或扭矩。
  * 任一轮超过相应上限时，按相同比例缩小四轮输出。
- *
- * @note 原文件由 34285 于 2026/07/07 创建。
  */
-#include "alg_omni_wheel_chassis.h"
 
+#include "alg_omni_wheel_chassis.h"
 #include <tgmath.h>
 
 /**

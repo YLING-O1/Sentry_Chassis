@@ -11,11 +11,10 @@
 #ifndef APP_IMU_H
 #define APP_IMU_H
 
-#include <stdbool.h>
-#include <stdint.h>
-
 #include "alg_rotation_matrix.h"
 #include "dvc_BMI088.h"
+#include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {

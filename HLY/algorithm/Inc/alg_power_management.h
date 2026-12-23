@@ -6,8 +6,6 @@
  *
  * 定义基础模型和二阶 Maclaurin 模型，支持按功率或目标电流计算衰减系数。
  * 功率单位为 W，角速度单位为 rad/s，目标电流的量纲应与模型标定时一致。
- *
- * @note 原文件由 34285 于 2026/07/14 创建。
  */
 
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_POWER_MANAGEMENT_H
@@ -160,6 +158,7 @@ void Maclaurin_Power_Control_Init(Struct_Maclaurin_Power_Control* power_ctrl,
  */
 float Estimate_Single_Motor_Power_Maclaurin(const Struct_Maclaurin_Estimate_Config* config,
                                             const Struct_Motor_State* state);
+
 /**
  * @brief 按 Maclaurin 模型计算四轮正功率的缩放比例。
  *

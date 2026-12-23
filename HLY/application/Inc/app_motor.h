@@ -7,6 +7,7 @@
  * 按左前、左后、右后、右前四个轮位声明电机对象及角速度和转矩反馈变量。
  * 应用层通过初始化接口配置速度环，通过接收回调更新对应轮位的反馈。
  */
+
 #ifndef GIMBAL_G4_APP_MOTOR_H
 #define GIMBAL_G4_APP_MOTOR_H
 

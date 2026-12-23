@@ -6,8 +6,6 @@
  *
  * 控制对象保存云台与底盘坐标系的速度目标、四轮目标角速度及偏航角和陀螺仪有效标志。
  * 平移速度用 m/s 表示，角度用 rad 表示，角速度用 rad/s 表示。
- *
- * @note 原文件由 YLING 于 2026/12/02 创建。
  */
 
 #ifndef SENTRY_CHASSIS_APP_CHASSIS_H

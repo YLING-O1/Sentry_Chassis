@@ -9,6 +9,7 @@
  */
 
 #include "drv_wdg.h"
+#include "iwdg.h"
 
 /**
  * @brief 刷新独立看门狗计数器。

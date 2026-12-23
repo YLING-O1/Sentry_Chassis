@@ -6,8 +6,6 @@
  *
  * 上坡补偿使用底盘姿态及整车质量，阻力补偿使用各轮目标角速度。
  * 角速度单位为 rad/s，质量单位为 kg，四轮补偿扭矩单位为 N·m。
- *
- * @note 原文件由 34285 于 2026/07/16 创建。
  */
 
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_TORQUE_COMPENSATION_H

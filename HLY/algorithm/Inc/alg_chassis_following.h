@@ -6,8 +6,6 @@
  *
  * 跟随对象保存归一化后的相对角、PID 状态和最近一次补偿值。
  * 相对角及死区用 rad 表示，控制周期用 s 表示，输出单位为 rad/s。
- *
- * @note 原文件由 34285 于 2026/07/20 创建。
  */
 
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_CHASSIS_TRACKING_H

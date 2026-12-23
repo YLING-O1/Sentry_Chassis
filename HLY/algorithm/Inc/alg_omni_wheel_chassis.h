@@ -6,13 +6,10 @@
  *
  * 底盘坐标系以向右、向前和逆时针为正方向，轮位依次为左前、左后、右后、右前。
  * 车轮半径和轮心距用 m 表示，轮速用 rad/s 表示，扭矩用 N·m 表示。
- *
- * @note 原文件由 34285 于 2026/07/07 创建。
  */
 
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_OMNI_WHEEL_CHASSIS_H
 #define ALL_DIRECTIONAL_WHEEL_CHASSIS_OMNI_WHEEL_CHASSIS_H
-
 
 //定义 sqrt(2)/2 常量，对应全向轮 45 度的安装夹角
 #define SQRT_2_OVER_2 0.70710678f

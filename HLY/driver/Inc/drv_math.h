@@ -11,7 +11,6 @@
 #ifndef DRV_MATH_H
 #define DRV_MATH_H
 
-
 #include <stdint.h>
 #include <limits.h>
 #include <math.h>

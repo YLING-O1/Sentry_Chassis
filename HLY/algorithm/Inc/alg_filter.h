@@ -8,7 +8,6 @@
  * Fourier 滤波器使用动态缓冲区，停止使用时应调用对应释放接口。
  */
 
-
 #ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_FILTER_H
 #define ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_FILTER_H
 

@@ -29,7 +29,7 @@
 #define CHASSIS_FOLLOW_KP         5.0f        //跟随比例系数
 #define CHASSIS_FOLLOW_OUT_MAX    6.0f        //跟随最大角速度，rad/s
 #define CHASSIS_FOLLOW_DT         0.001f      //跟随控制周期，s
-#define CHASSIS_FOLLOW_DEAD_ZONE  (PI / 12.0f)//跟随死区，15°
+#define CHASSIS_FOLLOW_DEAD_ZONE  (PI / 36.0f)//跟随死区，5°
 
 //底盘小陀螺参数
 #define CHASSIS_SPIN_OMEGA        4.0f        //小陀螺目标角速度，rad/s（调试期先用 4.0，平移正常后再逐步提高）

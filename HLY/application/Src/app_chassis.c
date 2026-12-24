@@ -41,6 +41,25 @@ void App_Chassis_Init(void)
                         CHASSIS_FOLLOW_OUT_MAX,
                         CHASSIS_FOLLOW_DT,
                         CHASSIS_FOLLOW_DEAD_ZONE);
+    PID_Set_K_I(&Chassis_Config.follow.PID, CHASSIS_FOLLOW_KI);
+    PID_Set_I_Out_Max(&Chassis_Config.follow.PID, CHASSIS_FOLLOW_I_MAX);
+    PID_Set_I_Separate_Threshold(&Chassis_Config.follow.PID, CHASSIS_FOLLOW_I_SEP);
+
+    //初始化底盘自转角速度内环 PI 控制器
+    PID_Init(&Chassis_Config.yaw_omega_pid,
+             CHASSIS_YAW_OMEGA_KP,
+             CHASSIS_YAW_OMEGA_KI,
+             0.0f,
+             0.0f,
+             CHASSIS_YAW_OMEGA_I_MAX,
+             CHASSIS_YAW_OMEGA_OUT_MAX,
+             CHASSIS_FOLLOW_DT,
+             0.0f,
+             PID_Dead_Zone_Continuous_Disable,
+             0.0f,
+             0.0f,
+             0.0f,
+             PID_D_First_Disable);
 
     //初始化小陀螺控制参数
     Chassis_Config.spin.spin_omega = CHASSIS_SPIN_OMEGA;
@@ -76,8 +95,9 @@ void App_Chassis_Lock(void)
     Chassis_Config.chassis_target_velocity.omega = 0.0f;
     Chassis_Config.chassis_target_velocity.v_vector = 0.0f;
 
-    //复位底盘跟随控制器
+    //复位底盘跟随控制器及角速度内环
     PID_Reset(&Chassis_Config.follow.PID);
+    PID_Reset(&Chassis_Config.yaw_omega_pid);
 
     Chassis_Config.follow.Out = 0.0f;
     Chassis_Config.follow.Normalized_Angle = 0.0f;
@@ -137,7 +157,7 @@ void App_Chassis_Follow(void)
         return;
     }
 
-    //计算底盘跟随角度纠偏角速度，并叠加 CH4 旋转速度前馈消除稳态滞后
+    //1. 外环跟随角度纠偏 + CH4 旋转速度前馈，生成期望的底盘真实自转角速度
     Chassis_Follow_Calculate(&Chassis_Config.follow, -yaw_relative);
     float follow_omega = Get_Chassis_Follow_Out(&Chassis_Config.follow)
                        + Chassis_Config.gimbal_target_velocity.omega;
@@ -150,10 +170,36 @@ void App_Chassis_Follow(void)
         follow_omega = -CHASSIS_FOLLOW_OUT_MAX;
     }
 
+    //2. 内环：用底盘 IMU Gyro_Z 对自转角速度做闭环补偿（IMU 无效时自动退回开环并清积分）
+    float chassis_omega_cmd = follow_omega;
+    if (Chassis_Config.gyro_valid &&
+        Chassis_Config.chassis_imu != NULL &&
+        isfinite(Chassis_Config.chassis_imu->Gyro_Z))
+    {
+        const float actual_omega = CHASSIS_YAW_OMEGA_GYRO_DIR * Chassis_Config.chassis_imu->Gyro_Z;
+        PID_Set_Target(&Chassis_Config.yaw_omega_pid, follow_omega);
+        PID_Set_Now(&Chassis_Config.yaw_omega_pid, actual_omega);
+        PID_TIM_Adjust_PeriodElapsedCallback(&Chassis_Config.yaw_omega_pid);
+
+        chassis_omega_cmd = follow_omega + PID_Get_Out(&Chassis_Config.yaw_omega_pid);
+        if (chassis_omega_cmd >  CHASSIS_YAW_OMEGA_CMD_MAX)
+        {
+            chassis_omega_cmd =  CHASSIS_YAW_OMEGA_CMD_MAX;
+        }
+        else if (chassis_omega_cmd < -CHASSIS_YAW_OMEGA_CMD_MAX)
+        {
+            chassis_omega_cmd = -CHASSIS_YAW_OMEGA_CMD_MAX;
+        }
+    }
+    else
+    {
+        PID_Reset(&Chassis_Config.yaw_omega_pid);
+    }
+
     //跟随模式关闭相位前馈补偿
     const Struct_Spin_Top_Config follow_config =
     {
-        .spin_omega = follow_omega,
+        .spin_omega = chassis_omega_cmd,
         .feedforward_k = 0.0f
     };
 
@@ -174,6 +220,12 @@ void App_Chassis_Follow(void)
  */
 void App_Chassis_Spin(void)
 {
+    //切入小陀螺时复位跟随外环和角速度内环，防止切回跟随时残留旧积分
+    PID_Reset(&Chassis_Config.follow.PID);
+    PID_Reset(&Chassis_Config.yaw_omega_pid);
+    Chassis_Config.follow.Out = 0.0f;
+    Chassis_Config.follow.Normalized_Angle = 0.0f;
+
     //获取云台相对底盘的Yaw机械角，单位rad
     const float yaw_relative = Chassis_Config.gimbal_encoder.Yaw;
 

@@ -53,7 +53,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define IWDG_CHECK_INTERVAL_MS  50U
+#define IWDG_CHECK_INTERVAL_MS    50U
+#define CHASSIS_CTRL_PERIOD_MS    1U   /* 与 CHASSIS_FOLLOW_DT = 0.001f 严格对齐 */
 
 /* USER CODE END PD */
 
@@ -164,6 +165,7 @@ int main(void)
   Init_Timer(&tim6_run_timer, 0U);  /* 只累计中断次数，不设置延时触发。 */
   uint32_t last_tim6_heartbeat = tim6_heartbeat;
   uint32_t last_iwdg_check_ms = HAL_GetTick();
+  uint32_t last_ctrl_ms = HAL_GetTick();
   
   if (HAL_TIM_Base_Start_IT(&htim6) != HAL_OK ||
       HAL_TIM_Base_Start_IT(&htim7) != HAL_OK ||
@@ -183,12 +185,17 @@ int main(void)
     /* USER CODE BEGIN 3 */
 
     App_IMU_Data_Processing();
-    App_Remote_Control();
+    const uint32_t now_ms = HAL_GetTick();
+    if ((now_ms - last_ctrl_ms) >= CHASSIS_CTRL_PERIOD_MS)
+    {
+      last_ctrl_ms = now_ms;
+      App_Remote_Control();
+    }
+
     App_Data_Exchange_Send_Chassis();
     pm_online = Dvc_Power_Meter_Get_Snapshot(&chassis_power_meter, &pm_data, &pm_status);
 
     /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
-    const uint32_t now_ms = HAL_GetTick();
     if ((now_ms - last_iwdg_check_ms) >= IWDG_CHECK_INTERVAL_MS)
     {
       last_iwdg_check_ms = now_ms;

@@ -25,13 +25,24 @@
 
 //底盘跟随参数
 #define CHASSIS_FOLLOW_KP         6.5f        //跟随比例系数
+#define CHASSIS_FOLLOW_KI         2.0f        //跟随外环积分系数（调试期先测内环极性时可暂置 0.0f，建议 1.5~3.0）
+#define CHASSIS_FOLLOW_I_MAX      1.5f        //跟随外环积分输出限幅，rad/s
+#define CHASSIS_FOLLOW_I_SEP      0.35f       //跟随外环积分分离阈值（约 20°，大角度切入时防过冲），rad
 #define CHASSIS_FOLLOW_OUT_MAX    6.0f        //跟随最大角速度，rad/s
 #define CHASSIS_FOLLOW_DT         0.001f      //跟随控制周期，s
 #define CHASSIS_FOLLOW_DEAD_ZONE  0.02f       //跟随连续死区，约 1.1°
 
 //底盘小陀螺参数
-#define CHASSIS_SPIN_OMEGA        4.0f        //小陀螺目标角速度，rad/s（调试期先用 4.0，平移正常后再逐步提高）
+#define CHASSIS_SPIN_OMEGA        7.0f        //小陀螺目标角速度，rad/s（调试期先用 4.0，平移正常后再逐步提高）
 #define CHASSIS_FEEDFORWARD_K     0.0f        //相位前馈补偿系数，s
+
+//底盘自转角速度闭环参数（基于底盘 IMU Gyro_Z，补偿全向轮打滑）
+#define CHASSIS_YAW_OMEGA_GYRO_DIR  ( 1.0f)   //先看 Live Watch：chassis_imu.Gyro_Z 与 follow_omega 异号则改 -1.0f
+#define CHASSIS_YAW_OMEGA_KP        0.4f      //速度内环比例系数（调试建议 0.3~0.6）
+#define CHASSIS_YAW_OMEGA_KI        4.0f      //速度内环积分系数（吃掉打滑稳态误差，建议 3.0~6.0）
+#define CHASSIS_YAW_OMEGA_I_MAX     2.0f      //积分补偿上限，rad/s
+#define CHASSIS_YAW_OMEGA_OUT_MAX   3.0f      //内环总补偿上限，rad/s
+#define CHASSIS_YAW_OMEGA_CMD_MAX   8.0f      //叠加速度内环后送给逆运动学的最终角速度上限，rad/s
 
 /**
  * @brief 汇总底盘运动控制使用的传感器数据、控制参数和各级速度目标。
@@ -49,6 +60,8 @@ typedef struct
     Struct_Chassis_Config physical_config;          /**< 底盘轮心距、轮半径和轮端速度与扭矩上限，供全向轮解算使用 */
 
     Struct_Chassis_Follow follow;                   /**< 保存跟随控制器的归一化角度、PID 状态和角速度输出，锁定时复位 */
+
+    Struct_PID yaw_omega_pid;                       /**< 跟随模式下的底盘自转角速度 PI 内环（反馈为 chassis_imu->Gyro_Z） */
 
     Struct_Spin_Top_Config spin;                    /**< 小陀螺模式的自转角速度目标及相位前馈时间系数 */
 
@@ -72,30 +85,35 @@ extern Struct_Chassis_Control_Config Chassis_Config;
  * 注册 FDCAN3 遥控接收回调，绑定底盘 IMU，配置跟随与自转参数并清零目标。四轮电机由 App_Chassis_Motor_Init 单独初始化。
  */
 void App_Chassis_Init(void);
+
 /**
  * @brief 将底盘平移和自转目标清零，复位跟随控制器。
  *
  * 此处只更新底盘目标与跟随状态。调用 App_Chassis_Velocity_Resolution 后，零速目标才会写入四轮电机。
  */
 void App_Chassis_Lock(void);
+
 /**
  * @brief 整车失能或遥控失联时清零目标并将四轮电机切为零转矩卸力。
  *
  * 在临界区内复位四轮速度环 PID 并切换为 Control_Method_TORQUE（目标转矩 0），避免主动刹车顶手与积分累积。
  */
 void App_Chassis_Disable(void);
+
 /**
  * @brief 根据云台相对偏航角生成底盘跟随速度。
  *
  * 将相对偏航角取反后用于跟随控制，原角度用于转换平移指令。偏航角无效时执行底盘锁定。
  */
 void App_Chassis_Follow(void);
+
 /**
  * @brief 生成小陀螺模式的平移和自转目标。
  *
  * 相对偏航角无效时锁定底盘。若底盘 Z 轴角速度不可用，前馈补偿按零角速度计算。
  */
 void App_Chassis_Spin(void);
+
 /**
  * @brief 解算四轮目标角速度并写入各轮 M3508 对象。
  *

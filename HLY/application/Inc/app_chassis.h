@@ -42,6 +42,7 @@
 #define CHASSIS_YAW_OMEGA_KI        4.0f      //速度内环积分系数（吃掉打滑稳态误差，建议 3.0~6.0）
 #define CHASSIS_YAW_OMEGA_I_MAX     2.0f      //积分补偿上限，rad/s
 #define CHASSIS_YAW_OMEGA_OUT_MAX   3.0f      //内环总补偿上限，rad/s
+#define CHASSIS_YAW_OMEGA_DEAD_ZONE 0.02f     //速度内环连续死区（抑制底盘 IMU Gyro_Z 静态噪声积分），rad/s
 #define CHASSIS_YAW_OMEGA_CMD_MAX   8.0f      //叠加速度内环后送给逆运动学的最终角速度上限，rad/s
 
 /**
@@ -73,7 +74,6 @@ typedef struct
 
     bool yaw_valid;                                 /**< 云台相对偏航角是否有效。标志为假或角度非有限时，跟随和自转模式转入锁定 */
     bool gyro_valid;                                /**< 底盘角速度是否可用于前馈。标志为假时，小陀螺模式按零角速度计算补偿 */
-
 } Struct_Chassis_Control_Config;
 
 extern Struct_IMU_Data chassis_imu;

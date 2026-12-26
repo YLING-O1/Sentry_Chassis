@@ -9,7 +9,7 @@
  */
 
 #include "alg_omni_wheel_chassis.h"
-#include <tgmath.h>
+#include <math.h>
 
 /**
  * @brief 由底盘平移速度和自转角速度求四轮目标角速度。
@@ -41,18 +41,18 @@ void Omni_Wheel_Inverse_Kinematics(const Struct_Chassis_Config* config, const St
 
     //关键安全防护：等比例缩放防饱和
     //寻找当前四个轮子中的最大转速绝对值
-    float max_calc_omega = fabs(output->LF);
-    if (fabs(output->LB) > max_calc_omega)
+    float max_calc_omega = fabsf(output->LF);
+    if (fabsf(output->LB) > max_calc_omega)
     {
-        max_calc_omega = fabs(output->LB);
+        max_calc_omega = fabsf(output->LB);
     }
-    if (fabs(output->RB) > max_calc_omega)
+    if (fabsf(output->RB) > max_calc_omega)
     {
-        max_calc_omega = fabs(output->RB);
+        max_calc_omega = fabsf(output->RB);
     }
-    if (fabs(output->RF) > max_calc_omega)
+    if (fabsf(output->RF) > max_calc_omega)
     {
-        max_calc_omega = fabs(output->RF);
+        max_calc_omega = fabsf(output->RF);
     }
     if (max_calc_omega > config->max_omega)
     {
@@ -100,18 +100,18 @@ void Omni_Wheel_Inverse_Dynamics(const Struct_Chassis_Config* config, const Stru
 
     //关键安全防护：等比例缩放防饱和限幅
     //如果直接截断（Clamp）会导致合力方向发生偏转，采用等比例缩放(Scale)能保持底盘运动轨迹不形变
-    float max_calc_torque = fabs(output_torque->LF);
-    if (fabs(output_torque->LB) > max_calc_torque)
+    float max_calc_torque = fabsf(output_torque->LF);
+    if (fabsf(output_torque->LB) > max_calc_torque)
     {
-        max_calc_torque = fabs(output_torque->LB);
+        max_calc_torque = fabsf(output_torque->LB);
     }
-    if (fabs(output_torque->RB) > max_calc_torque)
+    if (fabsf(output_torque->RB) > max_calc_torque)
     {
-        max_calc_torque = fabs(output_torque->RB);
+        max_calc_torque = fabsf(output_torque->RB);
     }
-    if (fabs(output_torque->RF) > max_calc_torque)
+    if (fabsf(output_torque->RF) > max_calc_torque)
     {
-        max_calc_torque = fabs(output_torque->RF);
+        max_calc_torque = fabsf(output_torque->RF);
     }
 
     //防饱和处理

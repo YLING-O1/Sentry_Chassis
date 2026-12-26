@@ -184,17 +184,17 @@ uint32_t Math_Sum_32(uint32_t *Address, uint32_t Length)
 }
 
 /**
- * @brief 计算 sin(x)/x 的值。
+ * @brief 计算 sin(x)/x 的值
  *
- * 当 x 的绝对值不超过 2 倍 FLT_EPSILON 时直接返回极限值 1，避免在原点除以零。
+ * 当 x 的绝对值不超过 2 倍 FLT_EPSILON 时直接返回极限值 1，避免在原点除以零
  *
  * @param x 输入
  * @return float 输出
  */
 float Math_Sinc(float x)
 {
-    //分母为0则按极限求法，调用宏 MATH_ABS
-    if (MATH_ABS(x) <= 2.0f * FLT_EPSILON)
+    //分母为0则按极限求法
+    if (fabsf(x) <= 2.0f * FLT_EPSILON)
     {
         return (1.0f);
     }

@@ -295,7 +295,7 @@ uint8_t PID_TIM_Adjust_PeriodElapsedCallback(Struct_PID *pid)
 
     raw_error = pid->Target - pid->Now;
     error = raw_error;
-    abs_error = MATH_ABS(error);
+    abs_error = fabsf(error);
 
     //判断死区
     if (pid->Dead_Zone_Continuous == PID_Dead_Zone_Continuous_Disable)

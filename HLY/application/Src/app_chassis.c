@@ -1,11 +1,11 @@
 /**
  * @file app_chassis.c
- * @brief 底盘控制初始化、运动模式处理和四轮速度解算。
+ * @brief 底盘控制初始化、运动模式处理和四轮速度解算
  * @author YLING
  * @date 2026/12/20
  *
- * 锁定、跟随和小陀螺模式先更新底盘速度目标，逆运动学解算再将目标分配给四个 M3508 电机。
- * 跟随和小陀螺模式均依赖有效的云台相对偏航角。
+ * 锁定、跟随和小陀螺模式先更新底盘速度目标，逆运动学解算再将目标分配给四个 M3508 电机
+ * 跟随和小陀螺模式均依赖有效的云台相对偏航角
  */
 
 #include "app_chassis.h"
@@ -19,9 +19,9 @@ Struct_IMU_Data chassis_imu = {0};
 Struct_Chassis_Control_Config Chassis_Config = {0};
 
 /**
- * @brief 初始化底盘通信、IMU 和运动控制参数。
+ * @brief 初始化底盘通信、IMU 和运动控制参数
  *
- * 注册 FDCAN3 遥控接收回调，绑定底盘 IMU，配置跟随与自转参数并清零目标。四轮电机由 App_Chassis_Motor_Init 单独初始化。
+ * 注册 FDCAN3 遥控接收回调，绑定底盘 IMU，配置跟随与自转参数并清零目标。四轮电机由 App_Chassis_Motor_Init 单独初始化
  */
 void App_Chassis_Init(void)
 {
@@ -84,9 +84,9 @@ void App_Chassis_Init(void)
 }
 
 /**
- * @brief 将底盘平移和自转目标清零，复位跟随控制器。
+ * @brief 将底盘平移和自转目标清零，复位跟随控制器
  *
- * 此处只更新底盘目标与跟随状态。调用 App_Chassis_Velocity_Resolution 后，零速目标才会写入四轮电机。
+ * 此处只更新底盘目标与跟随状态。调用 App_Chassis_Velocity_Resolution 后，零速目标才会写入四轮电机
  */
 void App_Chassis_Lock(void)
 {
@@ -105,9 +105,9 @@ void App_Chassis_Lock(void)
 }
 
 /**
- * @brief 整车失能或遥控失联时清零目标并将四轮电机切为零转矩卸力。
+ * @brief 整车失能或遥控失联时清零目标并将四轮电机切为零转矩卸力
  *
- * 在临界区内复位四轮速度环 PID 并切换为 Control_Method_TORQUE（目标转矩 0），避免主动刹车顶手与积分累积。
+ * 在临界区内复位四轮速度环 PID 并切换为 Control_Method_TORQUE（目标转矩 0），避免主动刹车顶手与积分累积
  */
 void App_Chassis_Disable(void)
 {
@@ -142,9 +142,9 @@ void App_Chassis_Disable(void)
 }
 
 /**
- * @brief 根据云台相对偏航角生成底盘跟随速度。
+ * @brief 根据云台相对偏航角生成底盘跟随速度
  *
- * 将相对偏航角取反后用于跟随控制，原角度用于转换平移指令。偏航角无效时执行底盘锁定。
+ * 将相对偏航角取反后用于跟随控制，原角度用于转换平移指令。偏航角无效时执行底盘锁定
  */
 void App_Chassis_Follow(void)
 {
@@ -230,19 +230,15 @@ void App_Chassis_Follow(void)
     };
 
     //将云台坐标系下的目标速度转换至底盘坐标系
-    Calculate_Spin_Top_Target_Velocity(
-        &follow_config,
-        &Chassis_Config.gimbal_target_velocity,
-        yaw_relative,
-        0.0f,
-        &Chassis_Config.chassis_target_velocity
-    );
+    Calculate_Spin_Top_Target_Velocity(&follow_config, &Chassis_Config.gimbal_target_velocity,
+                                       yaw_relative, 0.0f,
+                                       &Chassis_Config.chassis_target_velocity);
 }
 
 /**
- * @brief 生成小陀螺模式的平移和自转目标。
+ * @brief 生成小陀螺模式的平移和自转目标
  *
- * 相对偏航角无效时锁定底盘。若底盘 Z 轴角速度不可用，前馈补偿按零角速度计算。
+ * 相对偏航角无效时锁定底盘。若底盘 Z 轴角速度不可用，前馈补偿按零角速度计算
  */
 void App_Chassis_Spin(void)
 {
@@ -266,8 +262,7 @@ void App_Chassis_Spin(void)
     }
 
     //获取底盘实际自转角速度
-    if (Chassis_Config.gyro_valid &&
-        Chassis_Config.chassis_imu != NULL)
+    if (Chassis_Config.gyro_valid && Chassis_Config.chassis_imu != NULL)
     {
         const float gyro_z = Chassis_Config.chassis_imu->Gyro_Z;
 
@@ -278,17 +273,13 @@ void App_Chassis_Spin(void)
     }
 
     //小陀螺目标速度解算
-    Calculate_Spin_Top_Target_Velocity(
-        &Chassis_Config.spin,
-        &Chassis_Config.gimbal_target_velocity,
-        yaw_relative,
-        chassis_omega,
-        &Chassis_Config.chassis_target_velocity
-    );
+    Calculate_Spin_Top_Target_Velocity(&Chassis_Config.spin, &Chassis_Config.gimbal_target_velocity,
+                                       yaw_relative, chassis_omega,
+                                       &Chassis_Config.chassis_target_velocity);
 }
 
 /**
- * @brief 更新单个车轮的速度目标；当目标为零且车轮已静止时切为零转矩并复位速度环积分。
+ * @brief 更新单个车轮的速度目标；当目标为零且车轮已静止时切为零转矩并复位速度环积分
  */
 static void Chassis_Set_Wheel_Target(Struct_RM_Motor_M3508 *motor, float target_omega)
 {
@@ -306,9 +297,9 @@ static void Chassis_Set_Wheel_Target(Struct_RM_Motor_M3508 *motor, float target_
 }
 
 /**
- * @brief 解算四轮目标角速度并写入各轮 M3508 对象。
+ * @brief 解算四轮目标角速度并写入各轮 M3508 对象
  *
- * 以当前底盘速度为输入，按左前、左后、右后、右前的轮位更新速度目标，单位为 rad/s。电机控制和报文发送另行执行。
+ * 以当前底盘速度为输入，按左前、左后、右后、右前的轮位更新速度目标，单位为 rad/s。电机控制和报文发送另行执行
  */
 void App_Chassis_Velocity_Resolution(void)
 {

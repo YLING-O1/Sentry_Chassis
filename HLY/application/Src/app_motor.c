@@ -1,16 +1,16 @@
 /**
  * @file app_motor.c
- * @brief 底盘四轮 M3508 电机初始化和 FDCAN2 反馈分发。
+ * @brief 底盘四轮 M3508 电机初始化和 FDCAN2 反馈分发
  * @author YLING
  * @date 2026/12/20
  *
- * 为各轮配置减速比和速度环 PID，按 0x201 至 0x204 将反馈帧分发给对应的电机对象。
- * 角速度单位为 rad/s，转矩反馈保留电调的原始数值。
+ * 为各轮配置减速比和速度环 PID，按 0x201 至 0x204 将反馈帧分发给对应的电机对象
+ * 角速度单位为 rad/s，转矩反馈保留电调的原始数值
  */
 
 #include "app_motor.h"
-#include "dvc_power_meter.h"
 #include "drv_can.h"
+#include "dvc_power_meter.h"
 #include "stm32g4xx_hal.h"
 
 Struct_RM_Motor_M3508 LF_M3508;
@@ -30,9 +30,9 @@ float RB_M3508_Omega = 0.0f;
 float RF_M3508_Omega = 0.0f;
 
 /**
- * @brief 在 FDCAN2 上初始化四个 M3508 轮电机。
+ * @brief 在 FDCAN2 上初始化四个 M3508 轮电机
  *
- * 按左前、左后、右后、右前的顺序绑定 0x201 至 0x204，分别配置速度环增益，PID 周期设为 1 ms。
+ * 按左前、左后、右后、右前的顺序绑定 0x201 至 0x204，分别配置速度环增益，PID 周期设为 1 ms
  */
 void App_Chassis_Motor_Init(void)
 {
@@ -63,9 +63,9 @@ void App_Chassis_Motor_Init(void)
 }
 
 /**
- * @brief 按接收帧标识符更新对应轮电机的反馈。
+ * @brief 按接收帧标识符更新对应轮电机的反馈
  *
- * 将数据交给 M3508 驱动解析，再同步该轮的角速度和原始转矩反馈。忽略 0x201 至 0x204 以外的标识符。
+ * 将数据交给 M3508 驱动解析，再同步该轮的角速度和原始转矩反馈。忽略 0x201 至 0x204 以外的标识符
  */
 void App_Chassis_Motor_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
 {
@@ -77,30 +77,30 @@ void App_Chassis_Motor_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
                 LF_M3508_Omega = DJI_M3508_Get_Now_Omega(&LF_M3508);
                 LF_M3508_Torque = DJI_M3508_Get_Now_Torque(&LF_M3508);
             }
-            break;
+        break;
         case 0x202:
             {
                 DJI_M3508_CAN_RxCpltCallback(&LB_M3508, Rx_Buffer->Rx_Data);
                 LB_M3508_Omega = DJI_M3508_Get_Now_Omega(&LB_M3508);
                 LB_M3508_Torque = DJI_M3508_Get_Now_Torque(&LB_M3508);
             }
-            break;
+        break;
         case 0x203:
             {
                 DJI_M3508_CAN_RxCpltCallback(&RB_M3508, Rx_Buffer->Rx_Data);
                 RB_M3508_Omega = DJI_M3508_Get_Now_Omega(&RB_M3508);
                 RB_M3508_Torque = DJI_M3508_Get_Now_Torque(&RB_M3508);
             }
-            break;
+        break;
         case 0x204:
             {
                 DJI_M3508_CAN_RxCpltCallback(&RF_M3508, Rx_Buffer->Rx_Data);
                 RF_M3508_Omega = DJI_M3508_Get_Now_Omega(&RF_M3508);
                 RF_M3508_Torque = DJI_M3508_Get_Now_Torque(&RF_M3508);
             }
-            break;
-    default:
-        Dvc_Power_Meter_CAN_RxCallback(&chassis_power_meter, Rx_Buffer);
-            break;
+        break;
+        default:
+            Dvc_Power_Meter_CAN_RxCallback(&chassis_power_meter, Rx_Buffer);
+        break;
     }
 }

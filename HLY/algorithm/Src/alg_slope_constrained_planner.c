@@ -1,19 +1,21 @@
 ﻿/**
  * @file alg_slope_constrained_planner.c
- * @brief 按给定步长逐周期调整斜坡规划输出。
+ * @brief 按增量和减量约束逐周期更新斜坡输出
  * @author YLING
  * @date 2026/12/20
  *
- * 根据当前规划值的符号及目标方向选择步长，余量不足一步时直接到达目标。
- * 实测值优先模式下，位于规划值和目标值之间的反馈可作为本次输出的起点。
+ * 根据规划值与目标值的相对方向选择步长，剩余差值不超过步长时直接到达目标
+ * 实测值优先模式下，可用当前规划值与目标之间的实测值作为本次更新的起点
  */
 
 #include "alg_slope_constrained_planner.h"
+#include <math.h>
+#include <stddef.h>
 
 /**
- * @brief 初始化斜坡规划器的步长与优先模式。
+ * @brief 初始化斜坡规划器
  *
- * 保存每周期的增长和减小步长，将目标值、实测值、规划值及输出全部清零。
+ * 设置每周期增量、减量及优先模式，清零目标、实测值、规划值与输出
  *
  * @param slope          斜坡结构体指针
  * @param increase_value 增长最大幅度
@@ -38,9 +40,9 @@ void Init_Slope(Struct_Slope* slope, float increase_value, float decrease_value,
 }
 
 /**
- * @brief 读取最近一次斜坡规划的输出值。
+ * @brief 读取当前斜坡输出
  *
- * 读取操作不推进规划。传入空指针时返回 0。
+ * 返回最近一次周期更新得到的规划值，传入空指针时返回零
  *
  * @param slope 斜坡结构体指针
  * @return float 输出值
@@ -55,9 +57,9 @@ float Get_Slope_Out(Struct_Slope* slope)
 }
 
 /**
- * @brief 更新斜坡规划器的实测值。
+ * @brief 写入斜坡规划使用的实测值
  *
- * 实测值优先模式下，位于当前规划值与目标值之间的反馈可作为本周期调整的起点。
+ * 实测值优先模式下，反馈位于规划值与目标之间时可作为本周期起点
  *
  * @param slope    斜坡结构体指针
  * @param now_real 当前真实值
@@ -72,9 +74,9 @@ void Set_Slope_Now_Real(Struct_Slope* slope, float now_real)
 }
 
 /**
- * @brief 设置斜坡规划器的加速步长。
+ * @brief 设置斜坡增大幅值时的步长
  *
- * 从零起步或沿当前方向增大幅值时使用该步长，单位为每个调用周期的变化量。
+ * 从零起步或沿当前方向增大幅值时使用，参数表示每次更新的变化量
  *
  * @param slope          斜坡结构体指针
  * @param increase_value 绝对值增量
@@ -89,9 +91,9 @@ void Set_Slope_Increase_Value(Struct_Slope* slope, float increase_value)
 }
 
 /**
- * @brief 设置斜坡规划器的减速步长。
+ * @brief 设置斜坡减小幅值时的步长
  *
- * 当前规划值向零或相反方向变化时使用该步长，单位为每个调用周期的变化量。
+ * 规划值向零或反方向目标移动时使用，参数表示每次更新的变化量
  *
  * @param slope          斜坡结构体指针
  * @param decrease_value 绝对值减量
@@ -106,9 +108,9 @@ void Set_Slope_Decrease_Value(Struct_Slope* slope, float decrease_value)
 }
 
 /**
- * @brief 设置斜坡规划的目标值。
+ * @brief 设置斜坡规划目标
  *
- * 目标与反馈应使用相同单位，新的目标在下一次周期计算时参与规划。
+ * 目标与反馈使用相同单位，调用周期更新函数后输出才向目标移动
  *
  * @param slope  斜坡结构体指针
  * @param target 目标值
@@ -123,9 +125,10 @@ void Set_Slope_Target(Struct_Slope* slope, float target)
 }
 
 /**
- * @brief 将斜坡规划向目标推进一个周期。
+ * @brief 执行一次斜坡规划
  *
- * 根据当前规划值和目标方向选取增减步长，将本次输出保存为下一次计算的规划值。
+ * 按当前方向选择增量或减量，剩余差值不超过步长时直接到达目标
+ * 实际变化速率由步长和调用周期共同决定
  *
  * @param slope 斜坡结构体指针
  */
@@ -143,6 +146,7 @@ void Slope_TIM_Calculate_PeriodElapsedCallback(Struct_Slope* slope)
             (slope->Target <= slope->Now_Real && slope->Now_Real <= slope->Now_Planning))
         {
             slope->Out = slope->Now_Real;
+            slope->Now_Planning = slope->Now_Real;
         }
     }
     if (slope->Now_Planning > 0.0f)
@@ -229,4 +233,3 @@ void Slope_TIM_Calculate_PeriodElapsedCallback(Struct_Slope* slope)
 
     slope->Now_Planning = slope->Out;
 }
-

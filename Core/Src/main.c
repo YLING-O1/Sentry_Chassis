@@ -73,7 +73,7 @@ static volatile uint32_t tim6_heartbeat;  /* TIM6 中断写入，主循环只读
 static Struct_Power_Meter_Data   pm_data = {0};
 static Struct_Power_Meter_Status pm_status = {0};
 static bool pm_online = false;
-
+ 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -195,7 +195,7 @@ int main(void)
     App_Data_Exchange_Send_Chassis();
     pm_online = Dvc_Power_Meter_Get_Snapshot(&chassis_power_meter, &pm_data, &pm_status);
 
-    /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查。 */
+    /* 使用独立于 TIM6 的 SysTick 计时，TIM6 停止时仍能按期检查 */
     if ((now_ms - last_iwdg_check_ms) >= IWDG_CHECK_INTERVAL_MS)
     {
       last_iwdg_check_ms = now_ms;
@@ -213,7 +213,7 @@ int main(void)
     // DJI_M3508_Set_Target_Omega(&RF_M3508, 2.0f);
     // HAL_Delay(5000);
     //
-    // DJI_M3508_Set_Target_Omega(&LF_M3508, 15.0f);
+    // DJI_M3508_Set_Target_Omega(&LF_M3508, 5.0f);
     // DJI_M3508_Set_Target_Omega(&LB_M3508, 15.0f);
     // DJI_M3508_Set_Target_Omega(&RB_M3508, 15.0f);
     // DJI_M3508_Set_Target_Omega(&RF_M3508, 15.0f);

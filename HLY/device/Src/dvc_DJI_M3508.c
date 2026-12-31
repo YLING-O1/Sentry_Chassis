@@ -1,26 +1,26 @@
 /**
  * @file dvc_DJI_M3508.c
- * @brief 解析 M3508 电机反馈并生成 C620 电调控制指令。
+ * @brief DJI M3508 电机反馈解析与 C620 电调控制实现
  * @author YLING
  * @date 2026/12/20
  *
- * 通过编码器跨圈计数计算输出轴角度，比较接收计数判断电机是否在线。
- * 控制回调按所选模式计算输出并写入分组缓冲区，帧发送由 FDCAN 驱动负责。
+ * 解析反馈并累计编码器圈数，按配置的减速比换算角度与角速度
+ * 执行所选控制模式、检测在线状态，并将输出写入 CAN 发送缓冲区
  */
 
 #include "dvc_DJI_M3508.h"
 
 /**
- * @brief 绑定 M3508 电机的总线、报文标识符和控制参数。
+ * @brief 初始化 M3508 电机对象并分配 CAN 发送槽
  *
- * 取得对应的两字节发送位置，初始化编码器状态、反馈和控制目标。闭环控制所需的 PID 参数由上层单独配置。
+ * 按总线和电机 ID 绑定发送缓冲区，保存减速比与扭矩量程，清零反馈和目标值
  *
- * @param hfdcan CAN 句柄
- * @param motor M3508 电机对象指针
+ * @param hfdcan 电机所在总线的 FDCAN 句柄
+ * @param motor M3508 电机对象
  * @param motor_id 电机ID
  * @param control_method 控制方式
- * @param gearbox_rate 减速比，原装减速箱为 3591/187，直连时取 1。
- * @param torque_max 转矩模式下满量程指令对应的转矩，须与目标转矩使用同一单位。
+ * @param gearbox_rate 减速箱减速比, 默认为原装减速箱3591/187, 如拆去减速箱则该值设为1
+ * @param torque_max 扭矩模式的满量程参考值，须与目标值使用相同单位
  */
 void DJI_M3508_Init(FDCAN_HandleTypeDef *hfdcan, Struct_RM_Motor_M3508 *motor, Enum_RM_Motor_ID motor_id,
                     Enum_Control_Method control_method, float gearbox_rate, float torque_max)
@@ -69,11 +69,11 @@ void DJI_M3508_Init(FDCAN_HandleTypeDef *hfdcan, Struct_RM_Motor_M3508 *motor, E
 }
 
 /**
- * @brief 将 M3508 输出指令写入分组发送缓冲区。
+ * @brief 将 M3508 的控制输出写入 CAN 发送缓冲区
  *
- * 将 Out 转为 16 位有符号数，高字节在前。调用前应确保输出在有效范围内，报文由总线驱动另行发送。
+ * 将 Out 转为有符号 16 位数并按高字节在前的顺序写入，分组报文由 CAN 驱动发送
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  */
 void DJI_M3508_Output(Struct_RM_Motor_M3508 *motor)
 {
@@ -85,11 +85,11 @@ void DJI_M3508_Output(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取电调指令的满量程数值。
+ * @brief 读取 M3508 的输出量程
  *
- * 初始化时设为 16384，转矩模式使用该值将目标转矩比例换算为电调指令。
+ * 初始化时设为 16384，供扭矩指令换算为电调控制量
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 最大输出值
  */
 uint16_t DJI_M3508_Get_Output_Max(Struct_RM_Motor_M3508 *motor)
@@ -98,11 +98,11 @@ uint16_t DJI_M3508_Get_Output_Max(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取最近一次在线检测得到的电机状态。
+ * @brief 查询 M3508 的在线状态
  *
- * 状态由周期检测回调根据接收计数更新，初始化时为 Motor_Status_Disable。
+ * 返回周期检测保存的状态，初始化后需等待反馈计数更新并执行在线检测
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 电机状态
  */
 Enum_Motor_Status DJI_M3508_Get_CAN_Motor_Status(Struct_RM_Motor_M3508 *motor)
@@ -111,11 +111,11 @@ Enum_Motor_Status DJI_M3508_Get_CAN_Motor_Status(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取输出轴累计转角。
+ * @brief 读取 M3508 的累计角度
  *
- * 返回由跨圈编码器计数和减速比换算的角度，单位为 rad。首帧的单圈位置计入累计角度。
+ * 根据编码器累计圈数与当前读数换算，返回已除以减速比的输出轴角度（rad）
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 当前角度, rad
  */
 float DJI_M3508_Get_Now_Angle(Struct_RM_Motor_M3508 *motor)
@@ -124,11 +124,11 @@ float DJI_M3508_Get_Now_Angle(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取输出轴当前角速度。
+ * @brief 读取 M3508 的角速度反馈
  *
- * 反馈转速由 r/min 换算为 rad/s 后再除以减速比，保留转动方向。
+ * 将反馈转速由 r/min 换算为 rad/s，并按减速比折算到输出轴
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 当前角速度, rad/s
  */
 float DJI_M3508_Get_Now_Omega(Struct_RM_Motor_M3508 *motor)
@@ -137,12 +137,12 @@ float DJI_M3508_Get_Now_Omega(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取电调反馈的原始转矩字段。
+ * @brief 读取 M3508 的原始电流反馈
  *
- * Now_Torque 直接取自接收帧的有符号 16 位数值，驱动未将其换算为 N·m。
+ * Now_Torque 直接保存反馈帧第 4、5 字节组成的有符号数，尚未换算为 N·m
  *
- * @param motor M3508 电机对象指针
- * @return 未经物理量换算的原始转矩反馈值。
+ * @param motor M3508 电机对象
+ * @return 电调反馈的原始电流值
  */
 float DJI_M3508_Get_Now_Torque(Struct_RM_Motor_M3508 *motor)
 {
@@ -150,11 +150,11 @@ float DJI_M3508_Get_Now_Torque(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取 M3508 最近一次反馈的温度。
+ * @brief 读取 M3508 的温度字段
  *
- * 温度取自接收数据的第 7 个字节，单位为 ℃。读取时应结合在线状态判断数据是否有效。
+ * 返回最近一次接收的反馈帧中下标为 6 的字节，含义取决于电调协议
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 当前温度, ℃
  */
 uint8_t DJI_M3508_Get_Now_Temperature(Struct_RM_Motor_M3508 *motor)
@@ -163,11 +163,11 @@ uint8_t DJI_M3508_Get_Now_Temperature(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 查询 M3508 当前选择的控制方式。
+ * @brief 查询 M3508 的控制方式
  *
- * 周期控制回调根据该设置选择开环、转矩、速度或角度控制分支。
+ * 返回本地保存的控制模式，周期计算据此选择开环或相应的闭环控制分支
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 电机控制方式
  */
 Enum_Control_Method DJI_M3508_Get_Control_Method(Struct_RM_Motor_M3508 *motor)
@@ -176,11 +176,11 @@ Enum_Control_Method DJI_M3508_Get_Control_Method(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取输出轴目标角度。
+ * @brief 读取 M3508 的目标角度
  *
- * 返回角度环使用的目标值，单位为 rad，与累计角度反馈使用相同的角度基准。
+ * 返回角度环使用的参考值（rad），与累计角度反馈采用相同的坐标基准
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 目标角度, rad
  */
 float DJI_M3508_Get_Target_Angle(Struct_RM_Motor_M3508 *motor)
@@ -189,11 +189,11 @@ float DJI_M3508_Get_Target_Angle(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取输出轴目标角速度。
+ * @brief 读取 M3508 的目标角速度
  *
- * 结果单位为 rad/s。角度控制模式下，该目标会由角度环输出更新。
+ * 单位为 rad/s。角度模式下该值由角度环在周期计算时更新
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 目标角速度, rad/s
  */
 float DJI_M3508_Get_Target_Omega(Struct_RM_Motor_M3508 *motor)
@@ -202,12 +202,12 @@ float DJI_M3508_Get_Target_Omega(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取 M3508 的目标转矩。
+ * @brief 读取 M3508 的扭矩目标
  *
- * 转矩模式以该值与 Torque_Max 的比值计算电调指令，两者应使用相同单位。
+ * 扭矩模式将此值与 Torque_Max 的比值用于计算电调指令
  *
- * @param motor M3508 电机对象指针
- * @return 目标转矩，单位与 Torque_Max 一致。
+ * @param motor M3508 电机对象
+ * @return 目标扭矩, N·m
  */
 float DJI_M3508_Get_Target_Torque(Struct_RM_Motor_M3508 *motor)
 {
@@ -215,11 +215,11 @@ float DJI_M3508_Get_Target_Torque(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 读取当前保存的电调控制指令。
+ * @brief 读取 M3508 的控制输出
  *
- * 返回写入发送缓冲区前的浮点值，实际写入时会转换为有符号 16 位整数。
+ * 返回对象中的 Out，写入 CAN 缓冲区时才会转换为 16 位整数
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @return 输出值
  */
 float DJI_M3508_Get_Out(Struct_RM_Motor_M3508 *motor)
@@ -228,11 +228,11 @@ float DJI_M3508_Get_Out(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 选择 M3508 下一控制周期的工作模式。
+ * @brief 设置 M3508 的控制方式
  *
- * 此接口只更新模式字段。切换前应准备相应的目标值和 PID 状态。
+ * 更新本地模式字段，切换时保留已有的控制目标和 PID 状态
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @param control_method 控制方式
  */
 void DJI_M3508_Set_Control_Method(Struct_RM_Motor_M3508 *motor, Enum_Control_Method control_method)
@@ -241,11 +241,11 @@ void DJI_M3508_Set_Control_Method(Struct_RM_Motor_M3508 *motor, Enum_Control_Met
 }
 
 /**
- * @brief 设置角度环的输出轴目标角度。
+ * @brief 设置 M3508 的目标角度
  *
- * 目标值用 rad 表示。角度模式下，外环根据该目标与累计角度的偏差生成速度目标。
+ * 角度模式下使用该参考值（rad），其零点应与输出轴累计角度一致
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @param target_angle 目标角度, rad
  */
 void DJI_M3508_Set_Target_Angle(Struct_RM_Motor_M3508 *motor, float target_angle)
@@ -254,11 +254,11 @@ void DJI_M3508_Set_Target_Angle(Struct_RM_Motor_M3508 *motor, float target_angle
 }
 
 /**
- * @brief 设置速度环的输出轴目标角速度。
+ * @brief 设置 M3508 的目标角速度
  *
- * 目标单位为 rad/s。速度模式直接使用此值，角度模式会在周期计算中用外环输出覆盖它。
+ * 单位为 rad/s。角度模式下，下一次周期计算将用角度环输出覆盖该值
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @param target_omega 目标角速度, rad/s
  */
 void DJI_M3508_Set_Target_Omega(Struct_RM_Motor_M3508 *motor, float target_omega)
@@ -267,12 +267,12 @@ void DJI_M3508_Set_Target_Omega(Struct_RM_Motor_M3508 *motor, float target_omega
 }
 
 /**
- * @brief 设置转矩模式下的目标转矩。
+ * @brief 设置 M3508 的扭矩目标
  *
- * 目标与 Torque_Max 应使用相同单位。调用方应保证 Torque_Max 非零并约束目标幅值。
+ * 扭矩模式下按 Torque_Max 换算输出，目标与量程应使用相同单位且量程须非零
  *
- * @param motor M3508 电机对象指针
- * @param target_torque 目标转矩，单位与 Torque_Max 一致。
+ * @param motor M3508 电机对象
+ * @param target_torque 目标扭矩, N·m
  */
 void DJI_M3508_Set_Target_Torque(Struct_RM_Motor_M3508 *motor, float target_torque)
 {
@@ -280,11 +280,11 @@ void DJI_M3508_Set_Target_Torque(Struct_RM_Motor_M3508 *motor, float target_torq
 }
 
 /**
- * @brief 直接设置电调控制指令。
+ * @brief 写入 M3508 的控制输出
  *
- * 仅更新 Out 字段。开环模式保留该值，其他控制模式可在下一次周期计算时覆盖它。
+ * 只更新 Out，直接输出时还需调用 DJI_M3508_Output 将其写入发送槽
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  * @param out 输出值
  */
 void DJI_M3508_Set_Out(Struct_RM_Motor_M3508 *motor, float out)
@@ -293,12 +293,12 @@ void DJI_M3508_Set_Out(Struct_RM_Motor_M3508 *motor, float out)
 }
 
 /**
- * @brief 解析一帧 M3508 反馈并累计编码器圈数。
+ * @brief 解析 M3508 的 CAN 反馈帧
  *
- * 首帧建立编码器基准。后续相邻读数相差超过半圈时修正圈数，并更新角度、角速度、原始转矩和温度。
+ * 按相邻编码器读数的差值判断跨圈，更新累计角度、角速度、电流、温度与接收计数
  *
- * @param motor M3508 电机对象指针
- * @param Rx_Data 接收到的CAN 数据帧
+ * @param motor M3508 电机对象
+ * @param Rx_Data 接收到的CAN数据帧
  */
 void DJI_M3508_CAN_RxCpltCallback(Struct_RM_Motor_M3508 *motor, uint8_t *Rx_Data)
 {
@@ -340,11 +340,11 @@ void DJI_M3508_CAN_RxCpltCallback(Struct_RM_Motor_M3508 *motor, uint8_t *Rx_Data
 }
 
 /**
- * @brief 根据相邻检测周期的收帧计数判断电机是否在线。
+ * @brief 按反馈计数检查 M3508 是否在线
  *
- * 计数未变化时将电机标为离线并清零角度环和速度环的积分误差，有新帧时标为在线。
+ * 连续两次检查的接收计数相同时标记离线，并清零角度环和速度环的积分误差
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  */
 void DJI_M3508_TIM_Alive_PeriodElapsedCallback(Struct_RM_Motor_M3508 *motor)
 {
@@ -365,11 +365,12 @@ void DJI_M3508_TIM_Alive_PeriodElapsedCallback(Struct_RM_Motor_M3508 *motor)
 }
 
 /**
- * @brief 按电机在线状态和控制模式更新电调指令。
+ * @brief 按控制方式更新 M3508 的电调指令
  *
- * 离线时向缓冲区写零。在线时按模式保留开环指令、换算转矩或执行速度环及角度串级控制。
+ * 扭矩模式按量程换算输出，速度模式使用速度环，角度模式串联角度环和速度环
+ * 离线时将零输出写入发送槽并返回
  *
- * @param motor M3508 电机对象指针
+ * @param motor M3508 电机对象
  */
 void DJI_M3508_TIM_PID_PeriodElapsedCallback(Struct_RM_Motor_M3508 *motor)
 {
@@ -382,42 +383,41 @@ void DJI_M3508_TIM_PID_PeriodElapsedCallback(Struct_RM_Motor_M3508 *motor)
 
     switch (motor->Control_Method)
     {
-        case Control_Method_OPENLOOP:
-            {
+    case Control_Method_OPENLOOP:
+    {
 
-            }
-            break;
-        //默认闭环扭矩控制
-        case Control_Method_TORQUE:
-            {
-                DJI_M3508_Set_Out(motor, motor->Target_Torque / motor->Torque_Max * motor->Output_Max);
-            }
-            break;
-        case Control_Method_OMEGA:
-            {
-                PID_Set_Target(&motor->PID_Omega, motor->Target_Omega);
-                PID_Set_Now(&motor->PID_Omega, motor->Now_Omega);
-                PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Omega);
-                DJI_M3508_Set_Out(motor, PID_Get_Out(&motor->PID_Omega));
-            }
-            break;
-        case Control_Method_ANGLE:
-            {
-                PID_Set_Target(&motor->PID_Angle, motor->Target_Angle);
-                PID_Set_Now(&motor->PID_Angle, motor->Now_Angle);
-                PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Angle);
-                motor->Target_Omega = PID_Get_Out(&motor->PID_Angle);
-                PID_Set_Target(&motor->PID_Omega, motor->Target_Omega);
-                PID_Set_Now(&motor->PID_Omega, motor->Now_Omega);
-                PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Omega);
-                DJI_M3508_Set_Out(motor, PID_Get_Out(&motor->PID_Omega));
-            }
-            break;
-        default:
-            {
-                DJI_M3508_Set_Out(motor, 0.0f);
-            }
-            break;
+    }
+    break;
+    case Control_Method_TORQUE:
+    {
+        DJI_M3508_Set_Out(motor, motor->Target_Torque / motor->Torque_Max * motor->Output_Max);
+    }
+    break;
+    case Control_Method_OMEGA:
+    {
+        PID_Set_Target(&motor->PID_Omega, motor->Target_Omega);
+        PID_Set_Now(&motor->PID_Omega, motor->Now_Omega);
+        PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Omega);
+        DJI_M3508_Set_Out(motor, PID_Get_Out(&motor->PID_Omega));
+    }
+    break;
+    case Control_Method_ANGLE:
+    {
+        PID_Set_Target(&motor->PID_Angle, motor->Target_Angle);
+        PID_Set_Now(&motor->PID_Angle, motor->Now_Angle);
+        PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Angle);
+        motor->Target_Omega = PID_Get_Out(&motor->PID_Angle);
+        PID_Set_Target(&motor->PID_Omega, motor->Target_Omega);
+        PID_Set_Now(&motor->PID_Omega, motor->Now_Omega);
+        PID_TIM_Adjust_PeriodElapsedCallback(&motor->PID_Omega);
+        DJI_M3508_Set_Out(motor, PID_Get_Out(&motor->PID_Omega));
+    }
+    break;
+    default:
+    {
+        DJI_M3508_Set_Out(motor, 0.0f);
+    }
+    break;
     }
     DJI_M3508_Output(motor);
 }

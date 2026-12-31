@@ -1,19 +1,21 @@
 ﻿/**
  * @file alg_queue.c
- * @brief 动态循环队列的存储管理与先进先出操作实现。
+ * @brief 动态循环队列的存储管理与先进先出操作实现
  * @author YLING
  * @date 2026/12/20
  *
- * 维护首尾索引和元素数量，队列满时忽略入队，空队列读取或出队返回零值。
- * Clear_Queue 仅清空逻辑状态，Free_Queue 负责释放动态存储。
+ * 维护首尾索引和元素数量，队列满时忽略入队，空队列读取或出队返回零值
+ * Clear_Queue 仅清空逻辑状态，Free_Queue 负责释放动态存储
  */
 
 #include "alg_queue.h"
+#include <stdlib.h>
+#include <string.h>
 
 /**
- * @brief 按指定元素容量初始化循环队列。
+ * @brief 初始化循环队列，动态分配存储空间
  *
- * 容量须大于零。函数分配存储区并清零首尾索引和长度，使用前可通过 Data 判断分配是否成功。
+ * 为 max_size 个元素分配存储并清零首尾索引和队列长度，使用结束后调用 Free_Queue
  *
  * @param queue    队列结构体指针
  * @param max_size 队列最大容量（元素个数，必须 > 0）
@@ -30,9 +32,9 @@ void Init_Queue(Struct_Queue *queue, uint32_t max_size)
 }
 
 /**
- * @brief 释放循环队列的元素存储区。
+ * @brief 释放队列动态分配的内存
  *
- * 将 Data 置空并将容量和长度清零。再次入队前需要重新初始化。
+ * 释放元素数组并清零容量和长度，再次使用前需重新初始化
  *
  * @param queue 队列结构体指针
  */
@@ -51,9 +53,9 @@ void Free_Queue(Struct_Queue *queue)
 }
 
 /**
- * @brief 读取队列内当前存储的元素个数。
+ * @brief 获取队列当前元素个数
  *
- * 返回值为已占用的元素数，传入空指针时返回 0。
+ * 返回已入队且尚未取出的元素数量，传入空指针时返回零
  *
  * @param queue 队列结构体指针
  * @return uint32_t 队列中已存储的元素个数，queue 为空时返回 0
@@ -64,9 +66,9 @@ uint32_t Get_Queue_Length(Struct_Queue *queue)
 }
 
 /**
- * @brief 查看最早入队且尚未取出的元素。
+ * @brief 获取队首元素的值（不出队）
  *
- * 读取后队首位置和长度保持不变。空队列返回 0，可结合队列长度区分有效零值。
+ * 查看下一次出队将返回的值，队列为空时返回零并保持索引不变
  *
  * @param queue 队列结构体指针
  * @return Queue_Data_Type 队首元素的值
@@ -78,9 +80,9 @@ Queue_Data_Type Get_Queue_Front(Struct_Queue *queue)
 }
 
 /**
- * @brief 查看队列中最后写入的元素。
+ * @brief 获取队尾元素的值（不出队）
  *
- * 读取后保留队尾元素。队列为空或存储区不可用时返回 0。
+ * 读取最近一次成功入队的元素，队列为空时返回零
  *
  * @param queue 队列结构体指针
  * @return Queue_Data_Type 队尾元素的值
@@ -92,9 +94,9 @@ Queue_Data_Type Get_Queue_Rear(Struct_Queue *queue)
 }
 
 /**
- * @brief 将一个元素追加到循环队列尾部。
+ * @brief 将元素入队（插入队尾）
  *
- * 队尾索引到达缓冲区末端后回绕。队列已满时忽略新元素，保留原有数据。
+ * 沿环形缓冲区推进队尾，队列已满时忽略本次写入
  *
  * @param queue 队列结构体指针
  * @param data  要入队的元素
@@ -123,9 +125,9 @@ void Push_Queue(Struct_Queue *queue, Queue_Data_Type data)
 }
 
 /**
- * @brief 取出并移除队首元素。
+ * @brief 将队首元素出队并返回其值
  *
- * 成功时将队首索引向前移动一位，长度减 1。队列为空或存储区不可用时返回 0。
+ * 成功取出元素后推进队首并减少长度，队列为空时返回零
  *
  * @param queue 队列结构体指针
  * @return Queue_Data_Type 被移除的队首元素值
@@ -146,9 +148,9 @@ Queue_Data_Type Pop_Queue(Struct_Queue *queue)
 }
 
 /**
- * @brief 将循环队列重置为空队列。
+ * @brief 清空队列所有元素
  *
- * 清零首尾索引和元素计数，保留已分配的存储区供后续入队使用。
+ * 重置首尾索引和长度，保留已分配的元素数组供后续入队复用
  *
  * @param queue 队列结构体指针
  */

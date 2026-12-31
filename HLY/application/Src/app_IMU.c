@@ -1,11 +1,11 @@
 /**
  * @file app_IMU.c
- * @brief 底盘 BMI088 温控调度、陀螺仪零偏校正与六轴姿态解算。
+ * @brief 底盘 BMI088 温控调度、陀螺仪零偏校正与六轴姿态解算
  * @author YLING
  * @date 2026/12/20
  *
- * 采样成功后将加速度、校正后的角速度和温度写入底盘 IMU 对象，再用 Mahony 算法更新姿态。
- * 角速度用 rad/s 表示，欧拉角用 rad 表示，偏航角连续累计圈数。
+ * 采样成功后将加速度、校正后的角速度和温度写入底盘 IMU 对象，再用 Mahony 算法更新姿态
+ * 角速度用 rad/s 表示，欧拉角用 rad 表示，偏航角连续累计圈数
  */
 
 #include "app_chassis.h"
@@ -38,10 +38,10 @@ static float prev_single_yaw = 0.0f;
 static int32_t yaw_round_count = 0;
 
 /**
- * @brief 根据底盘六轴数据更新姿态四元数和欧拉角。
+ * @brief 根据底盘六轴数据更新姿态四元数和欧拉角
  *
- * dt 的单位为 s。加速度模长在 6 至 14 m/s² 之间时使用重力方向修正角速度。
- * 跨越 ±π 时调整偏航圈数，将连续偏航角、俯仰角和横滚角以 rad 写回 imu。
+ * dt 的单位为 s。加速度模长在 6 至 14 m/s² 之间时使用重力方向修正角速度
+ * 跨越 ±π 时调整偏航圈数，将连续偏航角、俯仰角和横滚角以 rad 写回 imu
  */
 static void App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
 {
@@ -136,9 +136,9 @@ static void App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
 }
 
 /**
- * @brief 初始化 BMI088 恒温控制并重置姿态解算状态。
+ * @brief 初始化 BMI088 恒温控制并重置姿态解算状态
  *
- * 将温控初始化结果写入 imu_ready 和 heater_running，重置四元数、积分反馈、偏航圈数和采样时间基准。
+ * 将温控初始化结果写入 imu_ready 和 heater_running，重置四元数、积分反馈、偏航圈数和采样时间基准
  *
  * @param[in] kp 比例增益（‰/℃），按当前温差（目标温度减去实测温度）调节加热占空比
  * @param[in] ki 积分增益（‰/(℃·s)），按温差的时间积分调节占空比，取 0 时关闭积分项
@@ -161,11 +161,11 @@ void App_IMU_Init(float kp, float ki, float kd, float target_c)
 }
 
 /**
- * @brief 在前台执行一次 BMI088 温控更新检查。
+ * @brief 在前台执行一次 BMI088 温控更新检查
  *
- * 驱动按 1.5 s 间隔测温调节，未到采样时间时返回上次状态。未启动或调节失败时返回 false。
+ * 驱动按 1.5 s 间隔测温调节，未到采样时间时返回上次状态。未启动或调节失败时返回 false
  *
- * @return 控制正常返回 true，未启动或本次更新失败返回 false。
+ * @return 控制正常返回 true，未启动或本次更新失败返回 false
  */
 bool App_IMU_Update(void)
 {
@@ -173,9 +173,9 @@ bool App_IMU_Update(void)
 }
 
 /**
- * @brief 停止 BMI088 温控并关闭加热输出。
+ * @brief 停止 BMI088 温控并关闭加热输出
  *
- * 调用设备层停止接口清除温控 PID 状态。需要恢复温控时重新初始化。
+ * 调用设备层停止接口清除温控 PID 状态。需要恢复温控时重新初始化
  */
 void App_IMU_Stop(void)
 {
@@ -183,10 +183,10 @@ void App_IMU_Stop(void)
 }
 
 /**
- * @brief 维护温控状态并按采样间隔更新底盘 IMU 数据。
+ * @brief 维护温控状态并按采样间隔更新底盘 IMU 数据
  *
- * 绑定底盘 IMU 后在前台周期调用。设备就绪且距上次读取至少 2 ms 时尝试采样，成功后扣除陀螺仪零偏并解算姿态。
- * 读取间隔超过 50 ms 时，本次姿态积分步长改用 2 ms。
+ * 绑定底盘 IMU 后在前台周期调用。设备就绪且距上次读取至少 2 ms 时尝试采样，成功后扣除陀螺仪零偏并解算姿态
+ * 读取间隔超过 50 ms 时，本次姿态积分步长改用 2 ms
  */
 void App_IMU_Data_Processing(void)
 {

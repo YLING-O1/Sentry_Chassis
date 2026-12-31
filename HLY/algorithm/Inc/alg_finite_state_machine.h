@@ -1,78 +1,81 @@
 /**
  * @file alg_finite_state_machine.h
- * @brief 有限状态机的状态数据与切换接口。
+ * @brief 有限状态机的状态数据与切换接口
  * @author YLING
  * @date 2026/12/20
  *
- * 定义状态使能标志、驻留计数和当前状态编号，状态数量受 STATUS_MAX 限制。
- * 提供初始化、状态切换和周期计数接口，计数单位由调用周期决定。
+ * 定义状态使能标志、驻留计数和当前状态编号，状态数量受 STATUS_MAX 限制
+ * 提供初始化、状态切换和周期计数接口，计数单位由调用周期决定
  */
 
-#ifndef ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_FINITE_STATE_MACHINE_H
-#define ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_FINITE_STATE_MACHINE_H
+#ifndef ALG_FINITE_STATE_MACHINE_H
+#define ALG_FINITE_STATE_MACHINE_H
 
 #include <stdint.h>
-#include <stddef.h>
 
-#define STATUS_MAX (10)
+#define STATUS_MAX 10
 
 /**
- * @brief 标记有限状态机中单个状态是否处于激活阶段。
+ * @brief 有限状态机中单个状态的使能标志
  *
- * 初始化和切换状态时同步更新该标志，当前状态编号由状态机单独保存。
+ * 状态切换时停用原状态并启用目标状态
  */
 typedef enum
 {
-    Status_Stage_DISABLE = 0, /**< 状态未激活，离开该状态时其驻留计数清零。 */
-    Status_Stage_ENABLE,      /**< 状态已激活，对应状态机当前选中的状态编号。 */
+    Status_Stage_DISABLE = 0,  /**< 该状态当前未激活 */
+    Status_Stage_ENABLE,       /**< 该状态当前已激活 */
 } Enum_Status_Stage;
 
 /**
- * @brief 单个状态的激活标志与驻留计数。
+ * @brief 单个状态的使能标记与驻留计数
  *
- * 状态切换时清零原状态的计数。若要换算驻留时间，应乘以状态机的实际更新周期。
+ * 计数单位为一次周期回调，离开此状态时清零
  */
 typedef struct
 {
-    Enum_Status_Stage Status_Stage; /**< 记录该状态是否激活，由初始化和状态切换接口维护。 */
-    uint32_t Count_Time;            /**< 当前状态累计驻留的周期数，每执行一次周期回调加 1。 */
+    Enum_Status_Stage Status_Stage;  /**< 当前状态的使能标志 */
+    uint32_t Count_Time;             /**< 本次进入该状态后累计的周期数 */
 } Struct_Status;
 
 /**
- * @brief 有限状态机的状态表与当前状态索引。
+ * @brief 有限状态机的状态表与当前状态
  *
- * 状态从 0 开始编号，初始编号须小于配置的状态数。周期回调只累计驻留次数，切换条件由调用方判断。
+ * 状态序号从零开始，初始序号与切换目标均应小于有效状态数
  */
 typedef struct
 {
-    Struct_Status Status[STATUS_MAX]; /**< 固定容量的状态表，前 Status_Number 个元素保存有效状态。 */
-    uint8_t Status_Number;            /**< 本实例使用的状态总数，应在 1 到 STATUS_MAX 之间。 */
-    uint8_t Now_Status_Serial;        /**< 当前激活状态在 Status 数组中的下标，决定周期计数的更新位置。 */
+    Struct_Status Status[STATUS_MAX];  /**< 固定容量的状态表，每项保存使能标志与计数 */
+    uint8_t Status_Number;             /**< 参与状态机运行的状态数，最大为 STATUS_MAX */
+    uint8_t Now_Status_Serial;         /**< 当前激活状态在状态表中的下标 */
 } Struct_FSM;
 
 /**
- * @brief 初始化有限状态机并启用指定的初始状态。
+ * @brief 初始化有限状态机
  *
- * 清零各有效状态的驻留计数。状态数应在 1 到 STATUS_MAX 之间，初始编号从 0 开始且须小于状态数。
+ * 复位状态数组中的使能标志和计数，再启用指定的初始状态
+ * 状态数不得超过 STATUS_MAX，初始序号须小于状态数
  */
-void Init_FSM(Struct_FSM *fsm, uint8_t status_number, uint8_t now_status_serial);
+void FSM_Init(Struct_FSM *fsm, uint8_t status_number, uint8_t now_status_serial);
+
 /**
- * @brief 读取当前启用状态的编号。
+ * @brief 获取状态机当前激活的状态序号
  *
- * 状态编号从 0 开始。传入空指针也会返回 0，调用方应先确认状态机有效。
+ * 读取 Now_Status_Serial，传入空指针时返回零
  */
 uint8_t Get_FSM_Now_Status_Serial(Struct_FSM *fsm);
+
 /**
- * @brief 切换当前状态并清零原状态的驻留计数。
+ * @brief 切换状态机的当前状态
  *
- * 忽略超出状态总数范围的编号。再次指定当前状态时，其驻留计数会重新开始。
+ * 停用原状态并清零其计时，再启用目标状态。目标序号越界时保持原状态
  */
 void Set_FSM_Status(Struct_FSM *fsm, uint8_t next_status_serial);
+
 /**
- * @brief 累计当前状态的驻留周期数。
+ * @brief 累加当前状态的驻留计数
  *
- * 每调用一次，当前状态的 Count_Time 加 1。驻留时间等于该计数乘以调用周期。
+ * 每次调用使当前状态的 Count_Time 加一，实际驻留时间取决于调用周期
  */
 void FSM_TIM_Calculate_PeriodElapsedCallback(Struct_FSM *fsm);
 
-#endif //ALL_DIRECTIONAL_WHEEL_CHASSIS_ALG_FINITE_STATE_MACHINE_H
+#endif

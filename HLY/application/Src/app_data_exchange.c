@@ -1,11 +1,11 @@
 /**
  * @file app_data_exchange.c
- * @brief 底盘分帧接收云台遥控通道与云台反馈，按 0x101~0x106 的顺序回传底盘 IMU 数据和状态。
+ * @brief 底盘分帧接收云台遥控通道与云台反馈，按 0x101~0x106 的顺序回传底盘 IMU 数据和状态
  * @author YLING
  * @date 2026/12/20
  *
- * 接收中断先校验帧内四路脉宽，全部合格后才更新对应通道、时间戳及有效标志。
- * 遥控脉宽与运行时间为大端，IMU 为 STM32G4 原生小端 float，发送过程不等待 FIFO。
+ * 接收中断先校验帧内四路脉宽，全部合格后才更新对应通道、时间戳及有效标志
+ * 遥控脉宽与运行时间为大端，IMU 为 STM32G4 原生小端 float，发送过程不等待 FIFO
  */
 
 #include "app_data_exchange.h"
@@ -46,9 +46,9 @@ volatile uint32_t last_gimbal_rx_ms = 0U;
 volatile bool gimbal_rx_valid = false;
 
 /**
- * @brief 将两个浮点数打包到一帧数据中。
+ * @brief 将两个浮点数打包到一帧数据中
  *
- * 按本机字节序依次复制 a、b 各 4 字节，目标缓冲区须至少容纳 8 字节。
+ * 按本机字节序依次复制 a、b 各 4 字节，目标缓冲区须至少容纳 8 字节
  */
 static void Pack_Two_Float(uint8_t *dst, float a, float b)
 {
@@ -113,9 +113,9 @@ bool App_Data_Exchange_Is_Gimbal_Timeout(void)
 }
 
 /**
- * @brief 启动 FDCAN3 并注册云台数据接收回调。
+ * @brief 启动 FDCAN3 并注册云台数据接收回调
  *
- * 在 MX_FDCAN3_Init 完成后调用。启动后总线状态为 HAL_FDCAN_STATE_BUSY 时返回 HAL_OK，否则返回 HAL_ERROR。
+ * 在 MX_FDCAN3_Init 完成后调用，启动后总线状态为 HAL_FDCAN_STATE_BUSY 时返回 HAL_OK，否则返回 HAL_ERROR
  */
 HAL_StatusTypeDef App_Data_Exchange_Init(void)
 {
@@ -130,13 +130,13 @@ HAL_StatusTypeDef App_Data_Exchange_Init(void)
 }
 
 /**
- * @brief 将一组底盘 IMU 数据和状态分六帧发送给云台。
+ * @brief 将一组底盘 IMU 数据和状态分六帧发送给云台
  *
- * 每组开始组包时复制数据、设置有效位并递增序号；发送队列满时保留当前帧索引，下次调用继续。
+ * 每组开始组包时复制数据、设置有效位并递增序号；发送队列满时保留当前帧索引，下次调用继续
  *
- * @retval HAL_OK   全部帧已成功入队。
- * @retval HAL_BUSY 发送队列已满，下次调用继续发送。
- * @retval HAL_ERROR FDCAN3 未启动或发送失败。
+ * @retval HAL_OK   全部帧已成功入队
+ * @retval HAL_BUSY 发送队列已满，下次调用继续发送
+ * @retval HAL_ERROR FDCAN3 未启动或发送失败
  */
 HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
 {
@@ -164,10 +164,10 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
 
         Struct_IMU_Data imu = chassis_imu;
 
-        /* 判断 BMI088 是否初始化成功且读取正常。 */
+        /* 判断 BMI088 是否初始化成功且读取正常 */
         const bool read_valid = imu_ready && (imu_read_status == BMI088_OK);
 
-        /* 判断六轴数据是否有效。 */
+        /* 判断六轴数据是否有效 */
         chassis_status.imu_valid =
             read_valid &&
             isfinite(imu.Accel_X) &&
@@ -177,7 +177,7 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
             isfinite(imu.Gyro_Y) &&
             isfinite(imu.Gyro_Z);
 
-        /* 判断姿态解算数据是否有效。 */
+        /* 判断姿态解算数据是否有效 */
         const bool attitude_valid =
             chassis_status.imu_valid &&
             chassis_attitude_ready &&
@@ -185,13 +185,13 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
             isfinite(imu.Pitch) &&
             isfinite(imu.Yaw);
 
-        /* 判断温度数据是否有效。 */
+        /* 判断温度数据是否有效 */
         const bool temperature_valid = read_valid && isfinite(imu.temperature);
 
-        /* 更新解算数据有效标志。 */
+        /* 更新解算数据有效标志 */
         chassis_status.solved_valid = attitude_valid && temperature_valid;
 
-        /* 六轴数据异常时置零。 */
+        /* 六轴数据异常时置零 */
         if (!chassis_status.imu_valid)
         {
             imu.Accel_X = 0.0f;
@@ -203,7 +203,7 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
             imu.Gyro_Z = 0.0f;
         }
 
-        /* 姿态解算异常时置零。 */
+        /* 姿态解算异常时置零 */
         if (!attitude_valid)
         {
             imu.Roll  = 0.0f;
@@ -211,7 +211,7 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
             imu.Yaw   = 0.0f;
         }
 
-        /* 温度数据异常时置零。 */
+        /* 温度数据异常时置零 */
         if (!temperature_valid)
         {
             imu.temperature = 0.0f;
@@ -263,13 +263,13 @@ HAL_StatusTypeDef App_Data_Exchange_Send_Chassis(void)
 }
 
 /**
- * @brief 接收并校验云台发来的遥控通道（0x302/0x303）与云台反馈（0x304~0x309、0x301）。
+ * @brief 接收并校验云台发来的遥控通道（0x302/0x303）与云台反馈（0x304~0x309、0x301）
  *
  * 只处理指定的 8 字节经典 CAN 标准数据帧：
  * - 0x302/0x303：四路脉宽全部合格后才更新时间戳及通道值，任一路越界则清除该组有效标志；
- * - 0x304~0x309：按顺序写入暂存区，收齐并在 0x301 校验版本通过后整块提交。
+ * - 0x304~0x309：按顺序写入暂存区，收齐并在 0x301 校验版本通过后整块提交
  *
- * @param Rx_Buffer CAN 驱动接收到的帧头和数据。
+ * @param Rx_Buffer CAN 驱动接收到的帧头和数据
  */
 void App_Data_Exchange_Gimbal_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
 {
@@ -285,9 +285,9 @@ void App_Data_Exchange_Gimbal_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
     const uint32_t id = Rx_Buffer->Header.Identifier;
 
     /* 1. 遥控帧 0x302 / 0x303（逻辑与原来完全一致） */
-    if (id == GIMBAL_TO_CHASSIS_RC_CH1_4_ID || id == GIMBAL_TO_CHASSIS_RC_CH5_8_ID)
+    if (id == 0x302U || id == 0x303U)
     {
-        const bool first_group = (id == GIMBAL_TO_CHASSIS_RC_CH1_4_ID);
+        const bool first_group = (id == 0x302U);
         uint16_t us[4];
         for (uint8_t i = 0U; i < 4U; ++i)
         {
@@ -328,7 +328,7 @@ void App_Data_Exchange_Gimbal_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
     }
 
     /* 2. 云台反馈数据帧 0x304~0x309：严格按顺序写入暂存区 */
-    if (id >= GIMBAL_TO_CHASSIS_YAW_MOTOR_ID && id <= GIMBAL_TO_CHASSIS_IMU_YAW_T_ID)
+    if (id >= 0x304U && id <= 0x309U)
     {
         Float_Uint_TypeDef value_0 = {0};
         Float_Uint_TypeDef value_1 = {0};
@@ -343,49 +343,49 @@ void App_Data_Exchange_Gimbal_Callback(Struct_FDCAN_Rx_Buffer *Rx_Buffer)
 
         switch (id)
         {
-        case GIMBAL_TO_CHASSIS_YAW_MOTOR_ID:   /* 0x304：每组第一帧，重置位图 */
+        case 0x304U:   /* 每组第一帧，重置位图 */
             gimbal_yaw_staging.yaw_angle = value_0.f;
             gimbal_yaw_staging.yaw_omega = value_1.f;
             gimbal_frame_mask = (1U << 0);
-            break;
-        case GIMBAL_TO_CHASSIS_IMU_ACC_XY_ID:  /* 0x305 */
+        break;
+        case 0x305U:
             if (gimbal_frame_mask != 0x01U) { gimbal_frame_mask = 0U; return; }
             gimbal_imu_staging.Accel_X = value_0.f;
             gimbal_imu_staging.Accel_Y = value_1.f;
             gimbal_frame_mask = 0x03U;
-            break;
-        case GIMBAL_TO_CHASSIS_IMU_ACCZ_GX_ID: /* 0x306 */
+        break;
+        case 0x306U:
             if (gimbal_frame_mask != 0x03U) { gimbal_frame_mask = 0U; return; }
             gimbal_imu_staging.Accel_Z = value_0.f;
             gimbal_imu_staging.Gyro_X  = value_1.f;
             gimbal_frame_mask = 0x07U;
-            break;
-        case GIMBAL_TO_CHASSIS_IMU_GYRO_YZ_ID: /* 0x307 */
+        break;
+        case 0x307U:
             if (gimbal_frame_mask != 0x07U) { gimbal_frame_mask = 0U; return; }
             gimbal_imu_staging.Gyro_Y = value_0.f;
             gimbal_imu_staging.Gyro_Z = value_1.f;
             gimbal_frame_mask = 0x0FU;
-            break;
-        case GIMBAL_TO_CHASSIS_IMU_RP_ID:      /* 0x308 */
+        break;
+        case 0x308U:
             if (gimbal_frame_mask != 0x0FU) { gimbal_frame_mask = 0U; return; }
             gimbal_imu_staging.Roll  = value_0.f;
             gimbal_imu_staging.Pitch = value_1.f;
             gimbal_frame_mask = 0x1FU;
-            break;
-        case GIMBAL_TO_CHASSIS_IMU_YAW_T_ID:   /* 0x309 */
+        break;
+        case 0x309U:
             if (gimbal_frame_mask != 0x1FU) { gimbal_frame_mask = 0U; return; }
             gimbal_imu_staging.Yaw         = value_0.f;
             gimbal_imu_staging.temperature = value_1.f;
             gimbal_frame_mask = 0x3FU;
-            break;
+        break;
         default:
-            break;
+        break;
         }
         return;
     }
 
     /* 3. 云台状态帧 0x301：每组最后一帧，校验通过后整块提交 */
-    if (id == GIMBAL_TO_CHASSIS_STATUS_ID)
+    if (id == 0x301U)
     {
         const uint8_t version = Rx_Buffer->Rx_Data[0];
         if (version != GIMBAL_TO_CHASSIS_VERSION ||

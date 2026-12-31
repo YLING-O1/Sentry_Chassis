@@ -1,20 +1,21 @@
 /**
  * @file alg_torque_compensation.c
- * @brief 按底盘姿态和轮速分别计算重力与阻力补偿扭矩。
+ * @brief 按底盘姿态和轮速分别计算重力与阻力补偿扭矩
  * @author YLING
  * @date 2026/12/20
  *
- * 上坡补偿通过逆动力学分配，也可按重心投影到各轮的距离调整分配比例。
- * 阻力模型按轮速方向确定扭矩符号，可在零速附近线性过渡。
+ * 上坡补偿通过逆动力学分配，也可按重心投影到各轮的距离调整分配比例
+ * 阻力模型按轮速方向确定扭矩符号，可在零速附近线性过渡
  */
 
 #include "alg_torque_compensation.h"
+#include "drv_math.h"
 #include <math.h>
 
 /**
- * @brief 根据坡面倾角和底盘朝向计算四轮上坡前馈扭矩。
+ * @brief 根据坡面倾角和底盘朝向计算四轮上坡前馈扭矩
  *
- * 将沿坡面方向的重力补偿力分解到底盘两轴，偏航力矩取零，再调用逆动力学接口分配到四轮。
+ * 将沿坡面方向的重力补偿力分解到底盘两轴，偏航力矩取零，再调用逆动力学接口分配到四轮
  *
  * @param config 底盘物理参数结构体指针
  * @param imu_data 底盘IMU数据结构体指针
@@ -53,9 +54,9 @@ void Calculate_Uphill_Feedforward_Torque(const Struct_Chassis_Config* config,
 }
 
 /**
- * @brief 按重心投影位置调整四轮上坡补偿扭矩。
+ * @brief 按重心投影位置调整四轮上坡补偿扭矩
  *
- * 先用 max_f 限制补偿力，再按重心投影到各轮距离的倒数加权分配逆动力学输出。
+ * 先用 max_f 限制补偿力，再按重心投影到各轮距离的倒数加权分配逆动力学输出
  *
  * @param config 底盘物理参数结构体指针
  * @param imu_data 底盘IMU数据结构体指针
@@ -155,24 +156,12 @@ void Calculate_Uphill_Feedforward_Torque_High_End(const Struct_Chassis_Config* c
 }
 
 /**
- * @brief 提取目标角速度的符号。
+ * @brief 按恒定阻力模型计算单轮补偿扭矩
  *
- * 正值返回 1，负值返回 −1，零返回 0，用于确定阻力补偿扭矩的方向。
- */
-static float Math_Sign(float val)
-{
-    if (val > 0.0f) return 1.0f;
-    if (val < 0.0f) return -1.0f;
-    return 0.0f;
-}
-
-/**
- * @brief 按恒定阻力模型计算单轮补偿扭矩。
- *
- * 在正阈值 cont_th 内，补偿幅值从零线性增至 t，超过阈值后保持恒定，方向随目标轮速变化。
+ * 在正阈值 cont_th 内，补偿幅值从零线性增至 t，超过阈值后保持恒定，方向随目标轮速变化
  *
  * @param omega 轮子目标角速度 (rad/s)
- * @param t 恒定补偿扭矩（N·m），可根据车轮低速匀速转动时的反馈电流标定。
+ * @param t 恒定补偿扭矩（N·m），可根据车轮低速匀速转动时的反馈电流标定
  * @param cont_th 一阶连续化的角速度阈值 (rad/s);
  *                将 cont_th 设置为 1.0 rad/s,（电机抽搐 / 高频抖动）：说明在零点附近的前馈扭矩变化依然太剧烈,
  *                增大 cont_th（例如尝试 1.5 rad/s, 2.0 rad/s），让过渡区间更宽，力矩变化更平滑;
@@ -200,9 +189,9 @@ static float Calc_Low_End_Single_Wheel(float omega, float t, float cont_th)
 }
 
 /**
- * @brief 按二次拟合曲线计算单轮阻力补偿扭矩。
+ * @brief 按二次拟合曲线计算单轮阻力补偿扭矩
  *
- * 低速段从零线性过渡到曲线边界值，速度达到 limit_th 后使用该阈值对应的扭矩幅值。
+ * 低速段从零线性过渡到曲线边界值，速度达到 limit_th 后使用该阈值对应的扭矩幅值
  *
  * @param omega 轮子目标角速度 (rad/s)
  * @param a0 二次多项式常数项
@@ -250,9 +239,9 @@ static float Calc_High_End_Single_Wheel(float omega, float a0, float a1, float a
 }
 
 /**
- * @brief 按恒定阻力模型生成四轮补偿扭矩。
+ * @brief 按恒定阻力模型生成四轮补偿扭矩
  *
- * 分别根据各轮目标角速度的方向和低速过渡阈值计算扭矩，结果以 N·m 写入对应轮位。
+ * 分别根据各轮目标角速度的方向和低速过渡阈值计算扭矩，结果以 N·m 写入对应轮位
  *
  * @param config 低配版阻力补偿物理参数
  * @param target_omega 底盘逆运动学解算出的四轮目标角速度
@@ -273,9 +262,9 @@ void Calculate_Resistance_Compensation_Low_End(const Struct_Resistance_Config_Lo
 }
 
 /**
- * @brief 按二次阻力模型生成四轮补偿扭矩。
+ * @brief 按二次阻力模型生成四轮补偿扭矩
  *
- * 四轮分别使用各自的目标角速度，共用拟合系数、低速过渡阈值和高速限幅阈值。
+ * 四轮分别使用各自的目标角速度，共用拟合系数、低速过渡阈值和高速限幅阈值
  *
  * @param config 高配版阻力补偿曲线参数及限幅阈值
  * @param target_omega 底盘逆运动学解算出的四轮目标角速度

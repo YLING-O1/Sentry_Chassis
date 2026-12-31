@@ -40,7 +40,8 @@ add_executable(${CMAKE_PROJECT_NAME}
         HLY/application/Inc/app_remote_control.h
         HLY/application/Src/app_remote_control.c
         HLY/device/Inc/dvc_power_meter.h
-        HLY/device/Src/dvc_power_meter.c)
+        HLY/device/Src/dvc_power_meter.c
+        HLY/algorithm/Inc/alg_fourier_filter.h)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -54,8 +55,9 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
         HLY/algorithm/Src/alg_chassis_following.c
-        HLY/algorithm/Src/alg_filter.c
         HLY/algorithm/Src/alg_finite_state_machine.c
+        HLY/algorithm/Src/alg_fourier_filter.c
+        HLY/algorithm/Src/alg_kalman_filter.c
         HLY/algorithm/Src/alg_omni_wheel_chassis.c
         HLY/algorithm/Src/alg_PID.c
         HLY/algorithm/Src/alg_power_management.c

@@ -1,11 +1,11 @@
 /**
  * @file dvc_power_meter.c
- * @brief CAN 功率计（power_meter_V3.0，INA228）底盘侧接收解码与控制实现。
+ * @brief CAN 功率计（power_meter_V3.0，INA228）底盘侧接收解码与控制实现
  * @author YLING
  * @date 2026/12/21
  *
  * 接收中断按 0x401 → 0x402 → 0x403 顺序校验并暂存小端 IEEE-754 浮点数，
- * 收到 0x404 状态帧并通过版本与位图校验后整块提交，主循环/控制中断经短临界区原子读取。
+ * 收到 0x404 状态帧并通过版本与位图校验后整块提交，主循环/控制中断经短临界区原子读取
  */
 
 #include "dvc_power_meter.h"
@@ -17,7 +17,7 @@
 Struct_Power_Meter chassis_power_meter = {0};
 
 /**
- * @brief 从 4 字节大端缓冲区解码 uint32_t（对应 0x404 的 D3~D6 运行时间）。
+ * @brief 从 4 字节大端缓冲区解码 uint32_t（对应 0x404 的 D3~D6 运行时间）
  */
 static uint32_t Unpack_U32_BE(const uint8_t *src)
 {
@@ -94,8 +94,7 @@ void Dvc_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_R
             pm->staging.bus_voltage = val0.f;
             pm->staging.current     = val1.f;
             pm->frame_mask          = 0x01U;
-            break;
-
+        break;
         case POWER_METER_PE_ID:  /* 0x402 */
             if (pm->frame_mask != 0x01U)
             {
@@ -105,8 +104,7 @@ void Dvc_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_R
             pm->staging.power  = val0.f;
             pm->staging.energy = val1.f;
             pm->frame_mask     = 0x03U;
-            break;
-
+        break;
         case POWER_METER_QT_ID:  /* 0x403 */
             if (pm->frame_mask != 0x03U)
             {
@@ -116,10 +114,9 @@ void Dvc_Power_Meter_CAN_RxCallback(Struct_Power_Meter *pm, const Struct_FDCAN_R
             pm->staging.charge   = val0.f;
             pm->staging.die_temp = val1.f;
             pm->frame_mask       = 0x07U;
-            break;
-
+        break;
         default:
-            break;
+        break;
         }
         return;
     }

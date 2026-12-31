@@ -1,19 +1,19 @@
 ﻿/**
  * @file alg_power_management.c
- * @brief 估算四轮电机的功率需求并计算衰减系数。
+ * @brief 估算四轮电机的功率需求并计算衰减系数
  * @author YLING
  * @date 2026/12/20
  *
- * 根据功率 PID 的输出修正裁判系统给出的功率上限，比较预测需求与可用功率。
- * 电流衰减可作用于全部目标电流，也可保留补偿电流，仅缩放动力学分量。
+ * 根据功率 PID 的输出修正裁判系统给出的功率上限，比较预测需求与可用功率
+ * 电流衰减可作用于全部目标电流，也可保留补偿电流，仅缩放动力学分量
  */
 
 #include "alg_power_management.h"
 
 /**
- * @brief 初始化基础功率模型及功率调节 PID。
+ * @brief 初始化基础功率模型及功率调节 PID
  *
- * 复制估计参数，按给定增益和周期建立功率控制器。pid_dt 的单位为 s。
+ * 复制估计参数，按给定增益和周期建立功率控制器。pid_dt 的单位为 s
  *
  * @param power_ctrl 功率控制句柄指针
  * @param est_config 功率估计参数结构体指针
@@ -30,15 +30,15 @@ void Power_Control_Init(Struct_Power_Control* power_ctrl,
     power_ctrl->estimate_config = *est_config;
 
     // 初始化内部的PID控制器 (无前馈，限幅视具体情况而定，这里给个充裕的输出限幅)
-    PID_Init(&(power_ctrl->power_pid), pid_kp, pid_ki, pid_kd, 0.0f,
+    PID_Init(&power_ctrl->power_pid, pid_kp, pid_ki, pid_kd, 0.0f,
              50.0f, 100.0f, pid_dt, 0.0f, PID_Dead_Zone_Continuous_Disable,
              0.0f, 0.0f, 0.0f, PID_D_First_Disable);
 }
 
 /**
- * @brief 用基础模型估计单个电机的功率。
+ * @brief 用基础模型估计单个电机的功率
  *
- * 将角速度与目标电流乘积的绝对值、电流平方项和固定损耗按模型系数组合，返回功率估计值，单位为 W。
+ * 将角速度与目标电流乘积的绝对值、电流平方项和固定损耗按模型系数组合，返回功率估计值，单位为 W
  *
  * @param config 功率估计参数
  * @param state 电机预测状态（电流和角速度）
@@ -60,9 +60,9 @@ float Estimate_Single_Motor_Power(const Struct_Power_Estimate_Config* config,
 }
 
 /**
- * @brief 计算四轮共用的正功率衰减系数。
+ * @brief 计算四轮共用的正功率衰减系数
  *
- * 用 PID 修正裁判系统功率限制，预估总功率未超限时返回 1，超限时扣除负功率贡献后按比例分配。
+ * 用 PID 修正裁判系统功率限制，预估总功率未超限时返回 1，超限时扣除负功率贡献后按比例分配
  *
  * @param power_ctrl          功率控制综合句柄
  * @param max_power           最大功率（作为PID的 Target）
@@ -161,9 +161,9 @@ float Calculate_Power_Attenuation_Factor(Struct_Power_Control* power_ctrl,
 }
 
 /**
- * @brief 初始化二阶 Maclaurin 功率模型和功率调节 PID。
+ * @brief 初始化二阶 Maclaurin 功率模型和功率调节 PID
  *
- * 复制六个模型系数并初始化控制器。应按 pid_dt 指定的秒数间隔更新功率控制。
+ * 复制六个模型系数并初始化控制器。应按 pid_dt 指定的秒数间隔更新功率控制
  *
  * @param power_ctrl 功率控制句柄指针
  * @param est_config 功率估计参数结构体指针
@@ -186,11 +186,11 @@ void Maclaurin_Power_Control_Init(Struct_Maclaurin_Power_Control* power_ctrl,
 }
 
 /**
- * @brief 按二阶 Maclaurin 模型估算单个电机的功率。
+ * @brief 按二阶 Maclaurin 模型估算单个电机的功率
  *
- * 使用待下发的目标电流和电机本体角速度，保留输入的正负号。模型包含一次项、交叉项及平方项。
+ * 使用待下发的目标电流和电机本体角速度，保留输入的正负号。模型包含一次项、交叉项及平方项
  *
- * @note 模型为 P = k0 + k1·I + k2·ω + k3·I·ω + k4·I² + k5·ω²。
+ * @note 模型为 P = k0 + k1·I + k2·ω + k3·I·ω + k4·I² + k5·ω²
  *
  * @param config 功率估计模型配置参数 (由最小二乘法离线拟合得出)
  * @param state 电机当前状态（电流和角速度）
@@ -214,9 +214,9 @@ float Estimate_Single_Motor_Power_Maclaurin(const Struct_Maclaurin_Estimate_Conf
 }
 
 /**
- * @brief 按 Maclaurin 模型计算四轮正功率的缩放比例。
+ * @brief 按 Maclaurin 模型计算四轮正功率的缩放比例
  *
- * 分别累加各轮的正功率和负功率，按修正后的功率上限求出 0 到 1 之间的系数。
+ * 分别累加各轮的正功率和负功率，按修正后的功率上限求出 0 到 1 之间的系数
  *
  * @param power_ctrl          功率控制综合句柄
  * @param max_power           最大功率（作为PID的 Target）
@@ -315,9 +315,9 @@ float Calculate_Maclaurin_Power_Attenuation(Struct_Maclaurin_Power_Control* powe
 }
 
 /**
- * @brief 求功率约束方程在 [0, 1] 内的最大有效衰减系数。
+ * @brief 求功率约束方程在 [0, 1] 内的最大有效衰减系数
  *
- * 二次项接近零时按一次方程处理。各项均接近零时返回 1，无有效解时返回 0。
+ * 二次项接近零时按一次方程处理。各项均接近零时返回 1，无有效解时返回 0
  *
  * @param a 二次项系数
  * @param b 一次项系数
@@ -395,12 +395,12 @@ static float Math_Solve_Eta(float a, float b, float c)
 }
 
 /**
- * @brief 计算四轮全部目标电流的统一衰减系数。
+ * @brief 计算四轮全部目标电流的统一衰减系数
  *
- * 将各轮电流乘以同一系数，汇总功率模型的二次、一次和常数项。原始需求未超限时返回 1。
+ * 将各轮电流乘以同一系数，汇总功率模型的二次、一次和常数项。原始需求未超限时返回 1
  *
  * @note 单轮功率 P(η) = A·η² + B·η + C，其中 A = k4·I²，B = k1·I + k3·I·ω，
- *       C = k0 + k2·ω + k5·ω²。四轮系数分别求和，再令总功率等于允许功率，求 η ∈ [0, 1]。
+ *       C = k0 + k2·ω + k5·ω²。四轮系数分别求和，再令总功率等于允许功率，求 η ∈ [0, 1]
  *
  * @param power_ctrl 功率控制结构体指针
  * @param max_power 最大功率限制
@@ -416,10 +416,10 @@ float Calculate_Maclaurin_Current_Attenuation(Struct_Maclaurin_Power_Control* po
                                               const Struct_Chassis_Motors_State* motors_state)
 {
     // 1. PID 模块:计算功率补偿量
-    PID_Set_Target(&(power_ctrl->power_pid), max_power);
-    PID_Set_Now(&(power_ctrl->power_pid), current_power);
-    PID_TIM_Adjust_PeriodElapsedCallback(&(power_ctrl->power_pid));
-    float pid_out = PID_Get_Out(&(power_ctrl->power_pid));
+    PID_Set_Target(&power_ctrl->power_pid, max_power);
+    PID_Set_Now(&power_ctrl->power_pid, current_power);
+    PID_TIM_Adjust_PeriodElapsedCallback(&power_ctrl->power_pid);
+    float pid_out = PID_Get_Out(&power_ctrl->power_pid);
 
     // 2. 加法器:计算底盘允许的目标总功率
     float allowed_total_power = pid_out + referee_limit_power;
@@ -427,15 +427,9 @@ float Calculate_Maclaurin_Current_Attenuation(Struct_Maclaurin_Power_Control* po
     {
         allowed_total_power = 0.0f;
     }
-    const Struct_Maclaurin_Estimate_Config* cfg = &(power_ctrl->estimate_config);
+    const Struct_Maclaurin_Estimate_Config* cfg = &power_ctrl->estimate_config;
     float A_sum = 0.0f, B_sum = 0.0f, C_sum = 0.0f;
-    const Struct_Motor_State* motors[4] =
-        {
-            &(motors_state->LF),
-            &(motors_state->LB),
-            &(motors_state->RB),
-            &(motors_state->RF)
-        };
+    const Struct_Motor_State* motors[4] = {&motors_state->LF, &motors_state->LB, &motors_state->RB, &motors_state->RF};
 
     // 3. 遍历四个电机,累加一元二次方程的系数
     for (int i = 0; i < 4; ++i)
@@ -459,7 +453,7 @@ float Calculate_Maclaurin_Current_Attenuation(Struct_Maclaurin_Power_Control* po
 }
 
 /**
- * @brief 保留补偿电流，计算动力学电流的衰减系数。
+ * @brief 保留补偿电流，计算动力学电流的衰减系数
  *
  * 用各轮的 dynamic_current 和 others_current 分别建模，返回值仅用于缩放 dynamic_current。
  *
@@ -490,11 +484,8 @@ float Calculate_Maclaurin_Special_Current_Attenuation(Struct_Maclaurin_Power_Con
     }
     const Struct_Maclaurin_Estimate_Config* cfg = &(power_ctrl->estimate_config);
     float A_sum = 0.0f, B_sum = 0.0f, C_sum = 0.0f;
-    const Struct_Split_Motor_State* motors[4] =
-        {
-            &(split_motors_state->LF), &(split_motors_state->LB),
-            &(split_motors_state->RB), &(split_motors_state->RF)
-        };
+    const Struct_Split_Motor_State* motors[4] ={&split_motors_state->LF, &split_motors_state->LB,
+                                                &split_motors_state->RB, &split_motors_state->RF};
 
     // 3. 遍历四个电机,累加分离式一元二次方程的系数
     for (int i = 0; i < 4; ++i)

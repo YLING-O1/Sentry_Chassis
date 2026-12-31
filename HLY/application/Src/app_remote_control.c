@@ -1,11 +1,11 @@
 /**
  * @file app_remote_control.c
- * @brief 检查遥控数据时效，解析四个开关并选择底盘运动模式。
+ * @brief 检查遥控数据时效，解析四个开关并选择底盘运动模式
  * @author YLING
  * @date 2026/12/20
  *
- * 在同一临界区检查两组时间戳并复制八路脉宽，恢复中断后解析第 5 至第 8 通道。
- * 任一组无效时恢复开关初值并返回，机器人使能时按所选模式解算四轮目标。
+ * 在同一临界区检查两组时间戳并复制八路脉宽，恢复中断后解析第 5 至第 8 通道
+ * 任一组无效时恢复开关初值并返回，机器人使能时按所选模式解算四轮目标
  */
 
 #include "app_remote_control.h"
@@ -22,9 +22,9 @@ Enum_Remote_Control_State SC_State = SHOOT_STOP;
 Enum_Remote_Control_State SD_State = GIMBAL_MANUAL;
 
 /**
- * @brief 在同一临界区检查两组遥控数据并按需复制八路脉宽。
+ * @brief 在同一临界区检查两组遥控数据并按需复制八路脉宽
  *
- * 任一组超时即清除该组有效标志。us 为空时仅检查状态，只有两组均有效时才返回 true。
+ * 任一组超时即清除该组有效标志。us 为空时仅检查状态，只有两组均有效时才返回 true
  */
 static bool Remote_Read_Snapshot(uint16_t us[8])
 {
@@ -60,7 +60,7 @@ static bool Remote_Read_Snapshot(uint16_t us[8])
     return valid;
 }
 
-/** @brief 将 1000~2000 µs 摇杆脉宽去死区并归一化到 [-1.0, 1.0]。 */
+/** @brief 将 1000~2000 µs 摇杆脉宽去死区并归一化到 [-1.0, 1.0] */
 static float Remote_Stick_To_Norm(uint16_t us)
 {
     const int32_t offset   = (int32_t)us - (int32_t)RC_CH_MID_US;
@@ -81,7 +81,7 @@ static float Remote_Stick_To_Norm(uint16_t us)
     return norm;
 }
 
-/** @brief 按与云台完全一致的死区与增益，由 CH4 计算底盘跟随速度前馈（rad/s）。 */
+/** @brief 按与云台完全一致的死区与增益，由 CH4 计算底盘跟随速度前馈（rad/s） */
 static float Remote_Follow_FF_Omega(uint16_t ch4_us)
 {
     int32_t offset = (int32_t)ch4_us - (int32_t)RC_CH_MID_US;
@@ -102,7 +102,7 @@ static float Remote_Follow_FF_Omega(uint16_t ch4_us)
     return (float)offset * CHASSIS_FOLLOW_FF_KX;
 }
 
-/** @brief 用右摇杆 CH1/CH2 更新云台坐标系下的平移速度，并在跟随模式下由左摇杆 CH4 生成自转前馈。 */
+/** @brief 用右摇杆 CH1/CH2 更新云台坐标系下的平移速度，并在跟随模式下由左摇杆 CH4 生成自转前馈 */
 static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us, uint16_t ch4_us)
 {
     float vx = CHASSIS_RC_VX_DIR * Remote_Stick_To_Norm(ch1_us) * CHASSIS_RC_MAX_SPEED_MPS;
@@ -126,9 +126,9 @@ static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us, uin
 }
 
 /**
- * @brief 查询遥控数据是否已失效。
+ * @brief 查询遥控数据是否已失效
  *
- * 任一组尚未收到、脉宽越界或达到超时阈值时返回 true。检查过程中会更新超时组的有效标志。
+ * 任一组尚未收到、脉宽越界或达到超时阈值时返回 true。检查过程中会更新超时组的有效标志
  */
 bool App_Data_Exchange_IsFailsafe(void)
 {
@@ -136,9 +136,9 @@ bool App_Data_Exchange_IsFailsafe(void)
 }
 
 /**
- * @brief 从第 5 至第 8 通道解析开关并执行底盘模式控制。
+ * @brief 从第 5 至第 8 通道解析开关并执行底盘模式控制
  *
- * 遥控数据无效时恢复四个开关初值并返回。未使能时清零底盘目标，使能后按 SB 档位选择模式并解算轮速。
+ * 遥控数据无效时恢复四个开关初值并返回。未使能时清零底盘目标，使能后按 SB 档位选择模式并解算轮速
  */
 void App_Remote_Control(void)
 {
@@ -161,7 +161,7 @@ void App_Remote_Control(void)
         return;
     }
 
-    /* 2. 只使用本次复制的通道值，解析期间不再读取中断共享变量。 */
+    /* 2. 只使用本次复制的通道值，解析期间不再读取中断共享变量 */
     const uint16_t sa_us = us[4];
     const uint16_t sb_us = us[5];
     const uint16_t sc_us = us[6];

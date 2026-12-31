@@ -67,6 +67,7 @@ void Error_Handler(void);
 #define INT_Accel_GPIO_Port GPIOB
 #define INT_Gyro_Pin GPIO_PIN_1
 #define INT_Gyro_GPIO_Port GPIOB
+#define INT_Gyro_EXTI_IRQn EXTI1_IRQn
 #define CAN3_STB_Pin GPIO_PIN_10
 #define CAN3_STB_GPIO_Port GPIOB
 #define LED_Pin GPIO_PIN_15

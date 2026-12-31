@@ -1,22 +1,22 @@
 ﻿/**
  * @file alg_omni_wheel_chassis.c
- * @brief 四轮全向底盘的速度逆解与驱动力矩分配。
+ * @brief 四轮全向底盘的速度逆解与驱动力矩分配
  * @author YLING
  * @date 2026/12/20
  *
- * 将平移和自转分量投影到各轮的驱动方向，通过轮半径换算角速度或扭矩。
- * 任一轮超过相应上限时，按相同比例缩小四轮输出。
+ * 将平移和自转分量投影到各轮的驱动方向，通过轮半径换算角速度或扭矩
+ * 任一轮超过相应上限时，按相同比例缩小四轮输出
  */
 
 #include "alg_omni_wheel_chassis.h"
 #include <math.h>
 
 /**
- * @brief 由底盘平移速度和自转角速度求四轮目标角速度。
+ * @brief 由底盘平移速度和自转角速度求四轮目标角速度
  *
- * 将各轮切向速度除以轮半径 R，得到 rad/s。若最大绝对轮速超过 max_omega，等比例缩小四轮轮速。
+ * 将各轮切向速度除以轮半径 R，得到 rad/s。若最大绝对轮速超过 max_omega，等比例缩小四轮轮速
  *
- * @param config 底盘物理参数，含轮心距 r_center、轮半径 R 和轮速上限 max_omega。
+ * @param config 底盘物理参数，含轮心距 r_center、轮半径 R 和轮速上限 max_omega
  * @param target 期望的底盘三轴速度
  * @param output 解算后的四轮电机角速度输出
  */
@@ -66,9 +66,9 @@ void Omni_Wheel_Inverse_Kinematics(const Struct_Chassis_Config* config, const St
 }
 
 /**
- * @brief 将底盘合力和偏航力矩分配为四轮扭矩。
+ * @brief 将底盘合力和偏航力矩分配为四轮扭矩
  *
- * 按轮心距分配偏航力矩，再用轮半径将切向力换算为 N·m。四轮共用同一限幅比例。
+ * 按轮心距分配偏航力矩，再用轮半径将切向力换算为 N·m。四轮共用同一限幅比例
  *
  * @param config 底盘物理参数 (需提供 r_center, R 和 max_torque)
  * @param target_force 期望的底盘三轴合力与力矩

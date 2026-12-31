@@ -162,7 +162,7 @@ int main(void)
   App_Chassis_Motor_Init();
   App_Data_Exchange_Init();
 
-  Init_Timer(&tim6_run_timer, 0U);  /* 只累计中断次数，不设置延时触发。 */
+  Init_Timer(&tim6_run_timer, 0U);  /* 只累计中断次数，不设置延时触发 */
   uint32_t last_tim6_heartbeat = tim6_heartbeat;
   uint32_t last_iwdg_check_ms = HAL_GetTick();
   uint32_t last_ctrl_ms = HAL_GetTick();

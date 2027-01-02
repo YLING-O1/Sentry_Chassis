@@ -43,26 +43,28 @@ static int32_t yaw_round_count = 0;
  * dt 的单位为 s。加速度模长在 6 至 14 m/s² 之间时使用重力方向修正角速度
  * 跨越 ±π 时调整偏航圈数，将连续偏航角、俯仰角和横滚角以 rad 写回 imu
  */
-static void App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
+static bool App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
 {
     float gx = imu->Gyro_X,  gy = imu->Gyro_Y,  gz = imu->Gyro_Z;
     float ax = imu->Accel_X, ay = imu->Accel_Y, az = imu->Accel_Z;
     float norm = sqrtf(ax * ax + ay * ay + az * az);
 
-    /* 首帧利用重力方向快速对齐初始 Roll / Pitch */
+    /* 首帧必须等待有效 ~1g 重力矢量才对齐初始 Roll / Pitch，避免上电瞬态锁入错误姿态 */
     if (ahrs_inited == 0U)
     {
-        if (norm > 1.0f)
+        if ((norm <= 6.0f) || (norm >= 14.0f))
         {
-            float roll0  = atan2f(ay, az);
-            float pitch0 = atan2f(-ax, sqrtf(ay * ay + az * az));
-            float cr = cosf(0.5f * roll0),  sr = sinf(0.5f * roll0);
-            float cp = cosf(0.5f * pitch0), sp = sinf(0.5f * pitch0);
-            q0 =  cp * cr;
-            q1 =  cp * sr;
-            q2 =  sp * cr;
-            q3 = -sp * sr;
+            return false;
         }
+
+        float roll0  = atan2f(ay, az);
+        float pitch0 = atan2f(-ax, sqrtf(ay * ay + az * az));
+        float cr = cosf(0.5f * roll0),  sr = sinf(0.5f * roll0);
+        float cp = cosf(0.5f * pitch0), sp = sinf(0.5f * pitch0);
+        q0 =  cp * cr;
+        q1 =  cp * sr;
+        q2 =  sp * cr;
+        q3 = -sp * sr;
         prev_single_yaw = 0.0f;
         yaw_round_count = 0;
         ahrs_inited = 1U;
@@ -133,6 +135,7 @@ static void App_IMU_Solve_Attitude(Struct_IMU_Data *imu, float dt)
     prev_single_yaw = single_yaw;
 
     imu->Yaw = single_yaw + (float)yaw_round_count * 6.28318531f;
+    return true;
 }
 
 /**
@@ -227,18 +230,22 @@ void App_IMU_Data_Processing(void)
             {
                 dt = 0.001f;
             }
-            App_IMU_Solve_Attitude(&next_imu, dt);
+            const bool solved = App_IMU_Solve_Attitude(&next_imu, dt);
 
             const uint32_t primask = __get_PRIMASK();
             __disable_irq();
-            *Chassis_Config.chassis_imu = next_imu;
-            Chassis_Config.gyro_valid = isfinite(next_imu.Gyro_Z);
-            chassis_attitude_ready = true;
+            if (solved)
+            {
+                *Chassis_Config.chassis_imu = next_imu;
+                Chassis_Config.gyro_valid = isfinite(next_imu.Gyro_Z);
+                chassis_attitude_ready = true;
+            }
             __set_PRIMASK(primask);
         }
         else
         {
             Chassis_Config.gyro_valid = false;
+            chassis_attitude_ready = false;
         }
     }
     else if (!imu_ready)

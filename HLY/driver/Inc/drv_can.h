@@ -188,6 +188,13 @@ HAL_StatusTypeDef FDCAN_Send_Data(FDCAN_HandleTypeDef *hfdcan,
                                   const uint8_t *Data);
 
 /**
+ * @brief 检测并启动 FDCAN Bus-Off 硬件自动恢复
+ *
+ * 当总线进入 Bus-Off（PSR.BO 置位、CCCR.INIT 自动置 1）时，取消积压发送请求并清除 INIT 位
+ */
+void FDCAN_Recover_BusOff(FDCAN_HandleTypeDef *hfdcan);
+
+/**
  * @brief 周期提交底盘四轮电机的分组控制报文
  *
  * 通过 FDCAN2 发送标识符为 0x200 的标准帧。调用前应将本周期四个电机的指令写入对应位置

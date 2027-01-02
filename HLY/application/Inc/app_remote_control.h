@@ -18,7 +18,8 @@
 #define RC_CH_HALF_RANGE_US       500U       /* 单边满行程（2000 - 1500 µs） */
 #define RC_CH_DEADBAND_US         20U        /* 摇杆中位死区（µs） */
 
-#define CHASSIS_RC_MAX_SPEED_MPS  1.5f       /* 右摇杆满打时的最大平移速度（m/s，调试先从小值起） */
+#define CHASSIS_RC_MAX_SPEED_MPS      1.5f       /* 小陀螺等模式下右摇杆满打的最大平移速度（m/s） */
+#define CHASSIS_FOLLOW_MAX_SPEED_MPS  3.0f       /* 底盘跟随模式下右摇杆满打的最大平移速度（m/s） */
 #define CHASSIS_RC_VX_DIR         ( 1.0f)    /* CH1 左右方向反了就改 -1.0f */
 #define CHASSIS_RC_VY_DIR         ( 1.0f)    /* CH2 前后方向反了就改 -1.0f */
 #define CHASSIS_FOLLOW_FF_KX      (-0.006f)  /* 跟随模式左摇杆 CH4 角速度前馈系数（与云台 kx1 一致，反了改正号） */

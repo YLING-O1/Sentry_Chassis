@@ -345,7 +345,7 @@ Enum_BMI088_Status BMI088_Init(void)
             return BMI088_CONFIG_ERROR;
         }
     }
-    HAL_Delay(10); /* 等待首次测量数据写入输出寄存器 */
+    HAL_Delay(50); /* 满足 BMI088 手册 ACC_PWR_CTRL 唤醒后 >=50 ms 稳定时间，确保首帧加速度有效 */
     initialized = true;
     return BMI088_OK;
 }

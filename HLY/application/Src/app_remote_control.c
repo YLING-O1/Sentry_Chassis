@@ -105,18 +105,21 @@ static float Remote_Follow_FF_Omega(uint16_t ch4_us)
 /** @brief 用右摇杆 CH1/CH2 更新云台坐标系下的平移速度，并在跟随模式下由左摇杆 CH4 生成自转前馈 */
 static void Remote_Update_Chassis_Velocity(uint16_t ch1_us, uint16_t ch2_us, uint16_t ch4_us)
 {
-    float vx = CHASSIS_RC_VX_DIR * Remote_Stick_To_Norm(ch1_us) * CHASSIS_RC_MAX_SPEED_MPS;
-    float vy = CHASSIS_RC_VY_DIR * Remote_Stick_To_Norm(ch2_us) * CHASSIS_RC_MAX_SPEED_MPS;
+    const float max_speed_mps = (SB_State == CHASSIS_FOLLOW)
+                              ? CHASSIS_FOLLOW_MAX_SPEED_MPS
+                              : CHASSIS_RC_MAX_SPEED_MPS;
+    float vx = CHASSIS_RC_VX_DIR * Remote_Stick_To_Norm(ch1_us) * max_speed_mps;
+    float vy = CHASSIS_RC_VY_DIR * Remote_Stick_To_Norm(ch2_us) * max_speed_mps;
     float omega_ff = (SB_State == CHASSIS_FOLLOW) ? Remote_Follow_FF_Omega(ch4_us) : 0.0f;
 
     /* 圆形合速度限幅，避免斜向打满时速度变成 √2 倍 */
     float v_vec = sqrtf(vx * vx + vy * vy);
-    if (v_vec > CHASSIS_RC_MAX_SPEED_MPS)
+    if (v_vec > max_speed_mps)
     {
-        const float scale = CHASSIS_RC_MAX_SPEED_MPS / v_vec;
+        const float scale = max_speed_mps / v_vec;
         vx   *= scale;
         vy   *= scale;
-        v_vec = CHASSIS_RC_MAX_SPEED_MPS;
+        v_vec = max_speed_mps;
     }
 
     Chassis_Config.gimbal_target_velocity.vx       = vx;

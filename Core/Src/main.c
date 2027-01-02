@@ -159,6 +159,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
 
   App_Chassis_Init();
+  IWDG_Independent_Feed();
   App_Chassis_Motor_Init();
   App_Data_Exchange_Init();
 
@@ -199,6 +200,8 @@ int main(void)
     if ((now_ms - last_iwdg_check_ms) >= IWDG_CHECK_INTERVAL_MS)
     {
       last_iwdg_check_ms = now_ms;
+      FDCAN_Recover_BusOff(&hfdcan2);
+      FDCAN_Recover_BusOff(&hfdcan3);
       const uint32_t current_tim6_heartbeat = tim6_heartbeat;
       if (current_tim6_heartbeat != last_tim6_heartbeat)
       {

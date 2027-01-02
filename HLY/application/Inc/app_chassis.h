@@ -28,7 +28,7 @@
 #define CHASSIS_FOLLOW_KI         2.0f        //跟随外环积分系数（调试期先测内环极性时可暂置 0.0f，建议 1.5~3.0）
 #define CHASSIS_FOLLOW_I_MAX      1.5f        //跟随外环积分输出限幅，rad/s
 #define CHASSIS_FOLLOW_I_SEP      0.35f       //跟随外环积分分离阈值（约 20°，大角度切入时防过冲），rad
-#define CHASSIS_FOLLOW_OUT_MAX    6.0f        //跟随最大角速度，rad/s
+#define CHASSIS_FOLLOW_OUT_MAX    10.0f       //跟随最大角速度，rad/s
 #define CHASSIS_FOLLOW_DT         0.001f      //跟随控制周期，s
 #define CHASSIS_FOLLOW_DEAD_ZONE  0.02f       //跟随连续死区，约 1.1°
 
@@ -43,7 +43,7 @@
 #define CHASSIS_YAW_OMEGA_I_MAX     2.0f      //积分补偿上限，rad/s
 #define CHASSIS_YAW_OMEGA_OUT_MAX   3.0f      //内环总补偿上限，rad/s
 #define CHASSIS_YAW_OMEGA_DEAD_ZONE 0.02f     //速度内环连续死区（抑制底盘 IMU Gyro_Z 静态噪声积分），rad/s
-#define CHASSIS_YAW_OMEGA_CMD_MAX   8.0f      //叠加速度内环后送给逆运动学的最终角速度上限，rad/s
+#define CHASSIS_YAW_OMEGA_CMD_MAX   12.5f     //叠加速度内环后送给逆运动学的最终角速度上限，rad/s
 
 /**
  * @brief 汇总底盘运动控制使用的传感器数据、控制参数和各级速度目标
